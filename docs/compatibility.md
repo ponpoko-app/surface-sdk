@@ -8,7 +8,10 @@ Host compatible.
 
 `npx ponpoko-surface check <bundle>` checks manifest fields and declared
 entry/program files, rejects paths leaving the bundle, and checks the required
-AI schema and representative requests against this SDK. It reports
+AI schema and representative requests against this SDK. A surface's icon is a
+PNG it ships: `contributes[].icon` names a bundle-relative `.png` of at most
+32 KB and 256×256, the field may be left out, and a name, an SVG or a path
+outside the bundle is refused here and again by the Host install. It reports
 `offline_contract_verified`, `host: unmeasured`, `paid_requests: 0`, and leaves
 inference and visual behavior unmeasured. This is a preflight; native install
 still enforces its filesystem, package integrity, size and Host-specific rules.

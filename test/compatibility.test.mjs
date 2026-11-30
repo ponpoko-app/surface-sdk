@@ -165,6 +165,45 @@ test("manifest violations, missing files and escaped entry paths fail preflight"
   });
 });
 
+test("a favicon is a PNG the bundle ships, inside the host's byte and pixel limits, or it is left out", async () => {
+  const icon = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mM4EaDxnxLMMGrAqAGjBgwXAwACAD8fJyBljgAAAABJRU5ErkJggg==", "base64");
+  await fixture(async directory => {
+    const path = resolve(directory, "surface.json");
+    const manifest = await readJson(path);
+    const withIcon = value => writeFile(path, JSON.stringify({ ...manifest, contributes: [{ ...manifest.contributes[0], icon: value }] }));
+    await writeFile(resolve(directory, "assets-icon.png"), icon);
+    await withIcon("assets-icon.png");
+    assert.equal((await checkSurface(directory)).status, "offline_contract_verified");
+    for (const [value, reason] of [["generic"], ["assets/icon.svg"], ["../icon.png"], ["/icon.png"], ["missing.png"]]) {
+      await withIcon(value);
+      await assert.rejects(checkSurface(directory), Error, value);
+    }
+    await withIcon("assets-icon.png");
+    await writeFile(resolve(directory, "assets-icon.png"), Buffer.concat([icon, Buffer.alloc(33 * 1024)]));
+    await assert.rejects(checkSurface(directory), /at most 32768 bytes/);
+    await writeFile(resolve(directory, "assets-icon.png"), Buffer.from("not a png at all, just some text"));
+    await assert.rejects(checkSurface(directory), /\.png/);
+    const wide = Buffer.from(icon);
+    wide.writeUInt32BE(257, 16);
+    await writeFile(resolve(directory, "assets-icon.png"), wide);
+    await assert.rejects(checkSurface(directory), /at most 256/);
+    const badCrc = Buffer.from(icon);
+    badCrc[badCrc.length - 1] ^= 0xff;
+    await writeFile(resolve(directory, "assets-icon.png"), badCrc);
+    await assert.rejects(checkSurface(directory), /damaged PNG/);
+    const fakeHeader = Buffer.alloc(24);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(fakeHeader, 0);
+    fakeHeader.writeUInt32BE(16, 16);
+    fakeHeader.writeUInt32BE(16, 20);
+    await writeFile(resolve(directory, "assets-icon.png"), fakeHeader);
+    await assert.rejects(checkSurface(directory), /PNG header/);
+    await withIcon(null);
+    await assert.rejects(checkSurface(directory), /contributes\.icon/);
+    await withIcon("");
+    assert.equal((await checkSurface(directory)).status, "offline_contract_verified");
+  });
+});
+
 test("AI fixtures survive refresh while invalid requests and schema drift fail", async () => {
   await fixture(async directory => {
     const manifest = await readJson(resolve(directory, "surface.json"));

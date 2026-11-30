@@ -30,6 +30,8 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
   const manifestText = await readBundleText(process.cwd(), "surface.json", 256 * 1024);
   const manifest = JSON.parse(manifestText);
   if (manifest.requires?.ai != null) assets = [...assets, "ai-contract.json", "ai-requests.json"];
+  const declaredIcon = typeof manifest.contributes?.[0]?.icon === "string" ? manifest.contributes[0].icon.trim() : "";
+  if (declaredIcon) assets = [...assets, declaredIcon];
 
   if (await access(".ponpoko-scaffold.json").then(() => true, () => false)) assets = [...assets, ".ponpoko-scaffold.json"];
   if (await lstat("surface.css").catch(error => { if (error.code !== "ENOENT") throw error; })) assets = [...assets, "surface.css"];

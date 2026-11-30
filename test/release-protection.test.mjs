@@ -13,7 +13,7 @@ async function fixture(run) {
   const base=await mkdtemp(join(tmpdir(),"ponpoko-protection-proof-"));
   try {
     const input=join(base,"input");await mkdir(input);
-    await writeFile(join(input,"surface.json"),JSON.stringify({id:"proof",name:"Proof",version:"1.0.0",entry:"index.html",contributes:[{slot:"nav",title:"Proof",icon:"generic"}]}));
+    await writeFile(join(input,"surface.json"),JSON.stringify({id:"proof",name:"Proof",version:"1.0.0",entry:"index.html",contributes:[{slot:"nav",title:"Proof"}]}));
     await writeFile(join(input,"index.html"),'<script type="module" src="main.mjs"></script>');
     await run({base,input});
   } finally { await rm(base,{recursive:true,force:true}); }

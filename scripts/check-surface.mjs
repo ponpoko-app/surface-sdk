@@ -18,6 +18,63 @@ export function checkBundlePath(value, field) {
   }
 }
 
+export const ICON_MAX_BYTES = 32 * 1024;
+export const ICON_MAX_EDGE = 256;
+const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const IHDR_TAG = Buffer.from("IHDR");
+const IDAT_TAG = Buffer.from("IDAT");
+const IEND_TAG = Buffer.from("IEND");
+
+function crc32(bytes, start, end) {
+  let value = 0xffffffff;
+  for (let index = start; index < end; index += 1) {
+    value ^= bytes[index];
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = (value >>> 1) ^ (0xedb88320 & -(value & 1));
+    }
+  }
+  return (~value) >>> 0;
+}
+
+function pngChunksIntact(bytes) {
+  let offset = 8;
+  let sawIdat = false;
+  let first = true;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const dataEnd = offset + 8 + length;
+    if (dataEnd + 4 > bytes.length) return false;
+    const kind = bytes.subarray(offset + 4, offset + 8);
+    if (first) {
+      if (length !== 13 || !kind.equals(IHDR_TAG)) return false;
+      first = false;
+    }
+    const stored = bytes.readUInt32BE(dataEnd);
+    if (stored !== crc32(bytes, offset + 4, dataEnd)) return false;
+    if (kind.equals(IDAT_TAG) && length > 0) sawIdat = true;
+    if (kind.equals(IEND_TAG)) return sawIdat && length === 0 && dataEnd + 4 === bytes.length;
+    offset = dataEnd + 4;
+  }
+  return false;
+}
+
+export async function checkIcon(root, value) {
+  if (typeof value !== "string" || !value.trim()) throw new Error("contributes.icon must be a bundle-relative PNG path, or left out");
+  const rel = value.trim();
+  if (!rel.toLowerCase().endsWith(".png")) throw new Error(`contributes.icon '${rel}' must name a PNG file (.png) — an icon is a PNG image, and the field is left out when there is none`);
+  const path = await checkBundleNode(root, rel, "contributes.icon");
+  const bytes = await readFile(path);
+  if (!bytes.length) throw new Error(`contributes.icon '${rel}' is an empty file`);
+  if (bytes.length > ICON_MAX_BYTES) throw new Error(`contributes.icon '${rel}' is ${bytes.length} bytes — an icon may be at most ${ICON_MAX_BYTES} bytes`);
+  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(PNG_HEADER)) throw new Error(`contributes.icon '${rel}' is not a PNG image — its first bytes are not a PNG header`);
+  if (bytes.readUInt32BE(8) !== 13 || !bytes.subarray(12, 16).equals(IHDR_TAG)) throw new Error(`contributes.icon '${rel}' has no readable PNG header`);
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  if (!width || !height || width > ICON_MAX_EDGE || height > ICON_MAX_EDGE) throw new Error(`contributes.icon '${rel}' is ${width}×${height} pixels — an icon may be at most ${ICON_MAX_EDGE}×${ICON_MAX_EDGE}`);
+  if (!pngChunksIntact(bytes)) throw new Error(`contributes.icon '${rel}' is a damaged PNG — a chunk is truncated, its checksum does not match, or the image data is missing`);
+  return { rel, width, height, bytes: bytes.length };
+}
+
 export async function checkBundleNode(root, value, field, { allowDirectory = false } = {}) {
   checkBundlePath(value, field);
   const parts = value.split("/");
@@ -112,7 +169,11 @@ export async function checkSurface(directory, { hostHello } = {}) {
   if (manifest.description !== undefined && (typeof manifest.description !== "string" || [...manifest.description].length > 240)) throw new Error("Invalid manifest description");
   if (!Array.isArray(manifest.contributes) || manifest.contributes.length !== 1 || manifest.contributes[0].slot !== "nav") throw new Error("A surface must contribute exactly one nav entry");
   const entry = manifest.contributes[0];
-  if (Object.keys(entry).some(key => !["slot", "title", "icon"].includes(key)) || typeof entry.title !== "string" || !entry.title.trim() || [...entry.title.trim()].length > 64 || !["file-code", "git-branch", "terminal", "palette", "package", "generic"].includes(entry.icon)) throw new Error("Invalid nav contribution");
+  if (Object.keys(entry).some(key => !["slot", "title", "icon"].includes(key)) || typeof entry.title !== "string" || !entry.title.trim() || [...entry.title.trim()].length > 64) throw new Error("Invalid nav contribution");
+  if (entry.icon !== undefined) {
+    if (typeof entry.icon !== "string") throw new Error("contributes.icon must be a bundle-relative PNG path, or left out");
+    if (entry.icon.trim()) await checkIcon(root, entry.icon);
+  }
   const paths = [["entry", manifest.entry]];
   if (typeof manifest.entry !== "string" || !manifest.entry.trim().toLowerCase().endsWith(".html")) throw new Error("entry must name an HTML file");
   for (const field of ["backend", "cli"]) {

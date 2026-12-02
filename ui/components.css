@@ -196,7 +196,7 @@ textarea.pp-input { resize: vertical; min-height: 0; }
   align-items: center;
   gap: .3rem;
   padding: .1rem .5rem;
-  border-radius: var(--pp-radius-pill);
+  border-radius: var(--pp-radius);
   font-size: var(--pp-size-meta);
   font-weight: 600;
   line-height: 1.25;
@@ -238,7 +238,7 @@ textarea.pp-input { resize: vertical; min-height: 0; }
   gap: .3rem;
   min-height: 1.75rem;
   padding: .15rem .6rem;
-  border-radius: var(--pp-radius-pill);
+  border-radius: var(--pp-radius);
   border: var(--pp-border-width) solid var(--pp-border);
   background: var(--pp-raised);
   color: var(--pp-muted);

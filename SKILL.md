@@ -18,8 +18,14 @@ inputs, or badges — derive semantic tints with `color-mix(in srgb, ...)` so da
 and light Host palettes never clash or produce unreadable text; if reading raw
 `onPalette` tokens, use the real Host token keys `base`, `panel`, `surface`,
 `elevated`, `border`, `fg`, `fg_muted`, `accent`, `on_accent`, `attention`,
-`danger`). Cmd/Ctrl+K and Cmd/Ctrl+1–9 belong to the Host. Preserve the reserved
-chords in all surfaces.
+`danger`). Cmd/Ctrl+K, Cmd/Ctrl+0 (Home / Studio toggle) and Cmd/Ctrl+1–9 belong
+to the Host. Preserve the reserved chords in all surfaces.
+
+The nav contribution's `contributes[].icon` is a bundle-relative `.png` of at
+most 32 KB and 256×256 pixels, drawn as a squircle in the App Launcher — never an
+icon name, an SVG or a URL; omit it for the Host's default mark. `surface.json`
+also supports `description` (shown in the App Launcher) and an optional
+`sandbox` (`network`: `"none" | "external"`, `filesystem`: `"data_only" | "user"`).
 
 For Host AI, pass `ai_io` to seed the declaration and fixtures at creation.
 Use `host.ai` or import `createBackendAi` from
@@ -40,17 +46,17 @@ contract checks and setup checks do not establish provider inference or
 behavioral acceptance.
 
 Before sharing a `.surface` release package or publishing source code to GitHub,
-hand publication to the standalone `surface-publisher` surface (`surfaces/publisher`)
-in Ponpoko. Poko creates, edits, builds, installs and tests local surfaces and
-directs sharing/publishing requests to `surface-publisher`. `surface-publisher`
-runs the security scan (`security.scan`), verifies `.gitignore` and root
-`PONPOKO.md`, packages `.surface` GitHub Releases (`publish.package`) or publishes
-reviewed source to GitHub (`publish.source`), and registers public surfaces
-through the signed-in Cloud account. Share appearance and functionality only: no
-real user records, sample datasets, usage history, credentials or account
-connections. Recipients start empty and connect their own accounts. Keep local
-files and history intact; an ignore rule cannot remove staged files or previously
-committed data.
+hand publication to Ponpoko's native **Studio → Publish** flow. Poko creates,
+edits, builds, installs and tests local surfaces and directs sharing/publishing
+requests to Studio → Publish. That flow runs the privacy/security scan, polishes
+the storefront icon and preview, checks `.gitignore` and the root `PONPOKO.md`,
+then offers Use-only `.surface` GitHub Releases with auto-updates or Open Source
+on GitHub, shows a dry run, and requires explicit publication confirmation before
+it registers the surface automatically with the signed-in Cloud account. Share
+appearance and functionality only: no real user records, sample datasets, usage
+history, credentials or account connections. Recipients start empty and connect
+their own accounts. Keep local files and history intact; an ignore rule cannot
+remove staged files or previously committed data.
 
 `PONPOKO.md` declares the owner's exact Ponpoko Cloud account id, not a GitHub
 username, email, token or guessed placeholder. Its frontmatter has one field:
@@ -66,14 +72,14 @@ id from the authenticated Ponpoko account when preparing publication. Preserve a
 existing declaration's owner; do not silently transfer someone else's surface.
 The file must be committed at the repository root on its public default branch.
 Ponpoko's authenticated `POST /v1/me/surfaces` registers `{ "repo": "owner/repository" }`
-and checks this declaration. `surface-publisher` handles registration after a
+and checks this declaration. Studio → Publish handles registration after a
 successful push; the person does not need to claim manually. Open
 `https://surfaces.ponpoko.app/` after registration succeeds. Report push and
 registration as separate outcomes. Registration proves a repository link, not code
 safety or working functionality. Every changed revision needs a fresh
-`surface-publisher` security scan and explicit publication confirmation. If
+Studio → Publish privacy/security scan and explicit publication confirmation. If
 inspection is incomplete, report it as unverified and do not publish. An SDK
-compatibility pass does not replace the `surface-publisher` guard or owner consent.
+compatibility pass does not replace the Studio → Publish guard or owner consent.
 
 Protect credentials before the first write, even without Git or `.gitignore`.
 Never request secrets in chat or read credential files to obtain them. Never put

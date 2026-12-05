@@ -24,7 +24,7 @@
   --pp-backdrop: rgba(18, 24, 16, .42);
   --pp-font: var(--pp-host-font, ui-sans-serif, "Noto Sans Thai", "Sarabun", system-ui, -apple-system, sans-serif);
   --pp-font-heading: var(--pp-font);
-  --pp-font-mono: var(--pp-host-mono, ui-monospace, SFMono-Regular, monospace);
+  --pp-font-mono: var(--pp-host-font-mono, var(--pp-host-mono, ui-monospace, SFMono-Regular, monospace));
   --pp-size-body: var(--pp-host-size-body, var(--ponpoko-font-body, 13px));
   --pp-size-ui: var(--pp-host-size-ui, var(--ponpoko-font-ui, 12px));
   --pp-size-code: var(--pp-host-size-code, var(--ponpoko-font-code, 12.5px));

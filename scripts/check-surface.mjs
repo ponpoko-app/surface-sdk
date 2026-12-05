@@ -160,13 +160,20 @@ export async function checkSurface(directory, { hostHello } = {}) {
   const root = await realpath(directory);
   const manifest = await bundleJson(root, "surface.json");
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("surface.json must contain an object");
-  const keys = ["id", "name", "version", "entry", "description", "contributes", "backend", "methods", "cli", "requires"];
+  const keys = ["id", "name", "version", "entry", "description", "contributes", "backend", "methods", "cli", "requires", "sandbox"];
   for (const key of Object.keys(manifest)) if (!keys.includes(key)) throw new Error(`Unknown manifest field: ${key}`);
   if (typeof manifest.id !== "string" || manifest.id.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(manifest.id) || manifest.id === "surfaces") throw new Error("Invalid or reserved surface id");
   for (const [key, max] of [["name", 64], ["version", 32]]) {
     if (typeof manifest[key] !== "string" || !manifest[key].trim() || [...manifest[key].trim()].length > max) throw new Error(`Invalid manifest ${key}`);
   }
   if (manifest.description !== undefined && (typeof manifest.description !== "string" || [...manifest.description].length > 240)) throw new Error("Invalid manifest description");
+  if (manifest.sandbox !== undefined && manifest.sandbox !== null) {
+    const sandbox = manifest.sandbox;
+    if (typeof sandbox !== "object" || Array.isArray(sandbox)) throw new Error("Invalid manifest sandbox");
+    for (const key of Object.keys(sandbox)) if (!["network", "filesystem"].includes(key)) throw new Error(`Unknown sandbox field: ${key}`);
+    if (sandbox.network !== undefined && sandbox.network !== null && sandbox.network !== "none" && sandbox.network !== "external") throw new Error(`sandbox.network '${sandbox.network}' must be 'none' or 'external'`);
+    if (sandbox.filesystem !== undefined && sandbox.filesystem !== null && sandbox.filesystem !== "data_only" && sandbox.filesystem !== "user") throw new Error(`sandbox.filesystem '${sandbox.filesystem}' must be 'data_only' or 'user'`);
+  }
   if (!Array.isArray(manifest.contributes) || manifest.contributes.length !== 1 || manifest.contributes[0].slot !== "nav") throw new Error("A surface must contribute exactly one nav entry");
   const entry = manifest.contributes[0];
   if (Object.keys(entry).some(key => !["slot", "title", "icon"].includes(key)) || typeof entry.title !== "string" || !entry.title.trim() || [...entry.title.trim()].length > 64) throw new Error("Invalid nav contribution");

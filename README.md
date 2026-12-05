@@ -16,6 +16,12 @@ entrypoints through `buildSurface({ assets, backends })`. Run
 files, credential guard and declared AI contract. Installation, inference and
 visual behavior need separate evidence.
 
+`contributes[].icon` is a bundle-relative `.png` (at most 32 KB and 256×256
+pixels) that `buildSurface` copies into the bundle automatically; omit it for the
+Host's default mark. `surface.json` also supports `description` (shown in the App
+Launcher) and an optional `sandbox` (`network`: `"none" | "external"`,
+`filesystem`: `"data_only" | "user"`).
+
 For a compiled program, declare its path under `backend.command` or
 `cli.command` in `surface.json`. Pass the compiler output to the builder.
 
@@ -28,7 +34,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `dist/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.3.2`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.4.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -90,14 +96,15 @@ Explicitly restart from that cursor after replacing the local snapshot.
 The broker's unsubscribe operation is an acknowledgement. Aborting the SDK
 iterator ends its polling.
 
-The file-save operations return a selected path. File writes are a
-surface-backend operation.
+`files.save` returns a selected path, and `files.write-text` prompts for a
+destination and writes text directly through the Host. Arbitrary file writes
+remain a surface-backend operation.
 
 Pass `{ signal }` as the last argument to release a pending call. Aborting a
 dispatched mutation only stops the local wait. A transport loss or abort after
 dispatch can raise `unknown_outcome`; inspect the original ID or side effect
 before retrying. Dispose the client to release listeners and outstanding waits.
-Cmd/Ctrl+K and Cmd/Ctrl+1–9 are reserved by the desktop.
+Cmd/Ctrl+K, Cmd/Ctrl+0 and Cmd/Ctrl+1–9 are reserved by the desktop.
 
 ## Save small values in the Host
 

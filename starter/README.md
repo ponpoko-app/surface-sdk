@@ -16,7 +16,7 @@ With no frame, the page opens as a standalone preview.
   Include `dist/ponpoko-sdk-license.txt` when distributing the bundle.
   Keep `node_modules/` and `dist/` out of source control.
 
-Cmd/Ctrl+K opens the Host surface switcher. Cmd/Ctrl+1–9 selects a Host favorite.
+Cmd/Ctrl+K opens the Host surface switcher. Cmd/Ctrl+0 toggles Home and Studio. Cmd/Ctrl+1–9 selects a Host favorite.
 Use Cmd/Ctrl+Alt+1–9 for local tabs. The desktop captures its reserved shortcuts
 while a surface input has focus.
 

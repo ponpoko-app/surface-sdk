@@ -204,6 +204,28 @@ test("a favicon is a PNG the bundle ships, inside the host's byte and pixel limi
   });
 });
 
+test("manifest sandbox accepts only known network and filesystem values", async () => {
+  await fixture(async directory => {
+    const path = resolve(directory, "surface.json");
+    const manifest = await readJson(path);
+    const withSandbox = value => writeFile(path, JSON.stringify({ ...manifest, sandbox: value }));
+    for (const value of [{}, { network: "none" }, { network: "external", filesystem: "user" }, { filesystem: "data_only" }, null]) {
+      await withSandbox(value);
+      assert.equal((await checkSurface(directory)).status, "offline_contract_verified", JSON.stringify(value));
+    }
+    await withSandbox({ network: "internet" });
+    await assert.rejects(checkSurface(directory), /sandbox\.network 'internet' must be 'none' or 'external'/);
+    await withSandbox({ filesystem: "everything" });
+    await assert.rejects(checkSurface(directory), /sandbox\.filesystem 'everything' must be 'data_only' or 'user'/);
+    await withSandbox({ network: "none", extra: true });
+    await assert.rejects(checkSurface(directory), /Unknown sandbox field: extra/);
+    for (const value of [[], ["network"], "none", 42]) {
+      await withSandbox(value);
+      await assert.rejects(checkSurface(directory), /Invalid manifest sandbox/, JSON.stringify(value));
+    }
+  });
+});
+
 test("AI fixtures survive refresh while invalid requests and schema drift fail", async () => {
   await fixture(async directory => {
     const manifest = await readJson(resolve(directory, "surface.json"));

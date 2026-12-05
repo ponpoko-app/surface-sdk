@@ -26,6 +26,7 @@ must not consume another frame's response. There is no automatic mutation retry.
 | `host.platform / research.search` | `{query, domains?: string[]}`; returns Cloud search contract v1, consumes shared points, never automatically replay on timeout |
 | `host.platform / ai.request` | A validated AI envelope; prefer the generated AI SDK |
 | `host.platform / link.open` | `{href:"https://example.com"}` |
+| `host.platform / files.write-text` | `{name?:"export.md",content:"..."}`; prompts for a destination and writes the text through the Host |
 | `host.platform / settings.open` | `{destination:"connections"}` only when that destination is supported by the running Host |
 | `host.work / list` | `{workspace_id?:"..."}` |
 | `host.work / get` | `{work_id:"..."}` |
@@ -36,7 +37,11 @@ must not consume another frame's response. There is no automatic mutation retry.
 
 `ponpoko.host.palette` carries string-valued `tokens`. Apply tokens using CSS
 custom properties. `ponpoko.host.drop` carries Host-mediated file drops. Keep the
-Host-reserved keyboard chords: Cmd/Ctrl+K and Cmd/Ctrl+1–9.
+Host-reserved keyboard chords: Cmd/Ctrl+K, Cmd/Ctrl+0 and Cmd/Ctrl+1–9.
+
+`attachments.read` requires a recent user pick or drop grant (within 30 seconds,
+with a 256 MiB total batch limit), and `attachments.paste-image` prompts for
+per-session clipboard consent on third-party surfaces.
 
 A backend is an executable relative to its bundle root. Host calls only declared
 methods using JSON-RPC 2.0 over stdin/stdout; emit diagnostic logging on stderr.

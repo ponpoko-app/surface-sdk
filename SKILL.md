@@ -11,9 +11,15 @@ its working builder and manifest.
 
 Use the typed `createSurfaceClient()` from `@ponpoko-app/surface-sdk` and
 send `ready()` after the screen initializes. Dispose on page close. Design the
-HTML and CSS for the person's workflow. Opt into `bindSurfaceTheme()` and the
-SDK styles when they fit. Cmd/Ctrl+K and Cmd/Ctrl+1–9 belong to the
-Host. Preserve the reserved chords in all surfaces.
+HTML and CSS for the person's workflow. **Always inherit colors from the Host
+palette** via `bindSurfaceTheme()` and semantic `--pp-*` / `--pp-host-*` CSS
+variables (never hardcode light-only or dark-only hex backgrounds, text colors,
+inputs, or badges — derive semantic tints with `color-mix(in srgb, ...)` so dark
+and light Host palettes never clash or produce unreadable text; if reading raw
+`onPalette` tokens, use the real Host token keys `base`, `panel`, `surface`,
+`elevated`, `border`, `fg`, `fg_muted`, `accent`, `on_accent`, `attention`,
+`danger`). Cmd/Ctrl+K and Cmd/Ctrl+1–9 belong to the Host. Preserve the reserved
+chords in all surfaces.
 
 For Host AI, pass `ai_io` to seed the declaration and fixtures at creation.
 Use `host.ai` or import `createBackendAi` from

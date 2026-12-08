@@ -3,6 +3,8 @@ import type { SearchRequest, SearchResponse } from "./research.d.mts";
 import type { AiEventRow, AiReceipt, AiRequestOptions, HostAi } from "./host-ai.mjs";
 import type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
 export { resolveContextBudget, estimateInputTokens, compactInputParts } from "./host-ai.mjs";
+export { createTaskController, classifyTaskError, TaskError, TASK_STATES } from "./task.mjs";
+export type { TaskController, TaskControllerOptions, TaskErrorKind, TaskFailure, TaskJobOptions, TaskRunContext, TaskSnapshot, TaskState } from "./task.mjs";
 export type { AiContextBudget, AiContextBudgetOptions, AiTokenEstimate, AiTokenEstimateOptions, AiCompactOptions, AiCompactResult } from "./host-ai.mjs";
 export type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
 export type { SearchRequest, SearchResponse, SearchResult } from "./research.d.mts";
@@ -47,9 +49,35 @@ type CallArgs<T> = T extends readonly [undefined, unknown]
     : never;
 type CallResult<T> = T extends readonly [unknown, infer Output] ? Output : never;
 
+export type BackendEventType = "backend.notification" | "backend.restarted" | "backend.stopped" | "backend.dead";
+export declare const BACKEND_EVENT_TYPES: readonly BackendEventType[];
+export interface BackendNotificationEvent {
+  kind: "notification";
+  method: string;
+  params?: unknown;
+  event_id: string;
+  seq: number;
+  timestamp?: number;
+}
+export interface BackendLifecycleEvent {
+  kind: "lifecycle";
+  event: "restarted" | "stopped" | "dead";
+  state?: string;
+  pid?: number;
+  reason?: string;
+  event_id: string;
+  seq: number;
+  timestamp?: number;
+}
+export type BackendEvent = BackendNotificationEvent | BackendLifecycleEvent;
+export interface BackendCallOptions extends AiRequestOptions {
+  timeoutMs?: number;
+  idleTimeoutMs?: number;
+}
+
 type BackendContract<Methods> = { [Name in keyof Methods]: readonly [input: unknown, output: unknown] };
 type BackendCall<Methods> = [Methods] extends [never]
-  ? <T = unknown>(method: string, params?: unknown, options?: AiRequestOptions) => Promise<T>
+  ? <T = unknown>(method: string, params?: unknown, options?: BackendCallOptions) => Promise<T>
   : <Name extends Extract<keyof Methods, string>>(method: Name, ...args: CallArgs<Methods[Name]>) => Promise<CallResult<Methods[Name]>>;
 
 export type BackendHandlers<Methods extends BackendContract<Methods>> = {
@@ -70,6 +98,7 @@ export interface SurfaceClient<Methods extends BackendContract<Methods> = never>
   onPalette(handler: (tokens: Record<string, string>, appearance?: HostAppearance) => void): () => void;
   onDrop(handler: (paths: string[]) => void): () => void;
   onEvent(handler: (event: BrokerEvent & { type: "providers-changed"; payload: Record<string, never> }) => void): () => void;
+  onBackendEvent(handler: (event: BackendEvent) => void): () => void;
   dispose(): void;
 }
 export declare function checkHost(hello: BrokerControl, options?: { ai?: boolean }): CompatibilityResult;

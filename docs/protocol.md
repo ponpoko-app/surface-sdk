@@ -19,7 +19,8 @@ must not consume another frame's response. There is no automatic mutation retry.
 
 | Namespace | Typical payload |
 | --- | --- |
-| `host.surface / backend.call` | `{method:"app.info",params:{}}`; the method must appear in `surface.json.methods` and a backend must be declared |
+| `host.surface / backend.call` | `{method:"app.info",params:{},timeout_ms?,idle_timeout_ms?}`; the method must appear in `surface.json.methods` and a backend must be declared |
+| `host.surface / backend.cancel` | `{request_id:"..."}`; returns `{cancelled:boolean}` and only exists when `hello.doors` advertises it |
 | `host.surface / tool.file` | `{mode:"open",directory:true}` for a folder chooser; see the Host's response before using its path |
 | `host.surface / tool.paste` | `{}`; returns clipboard content through the registered frame |
 | `host.platform / protocol.info` | `{}`; returns protocol, Host version, identity and AI contract descriptor |
@@ -38,6 +39,15 @@ must not consume another frame's response. There is no automatic mutation retry.
 `ponpoko.host.palette` carries string-valued `tokens`. Apply tokens using CSS
 custom properties. `ponpoko.host.drop` carries Host-mediated file drops. Keep the
 Host-reserved keyboard chords: Cmd/Ctrl+K, Cmd/Ctrl+0 and Cmd/Ctrl+1–9.
+
+Backend events carry `event_id`, `seq`, `timestamp` and one of `backend.notification`
+(`method`, `params`), `backend.restarted`, `backend.stopped` or `backend.dead`
+(`state`, `pid`, `reason`). `client.onBackendEvent()` normalizes them into
+`{kind:"notification"}` and `{kind:"lifecycle"}` records. A backend call that
+outlives `timeout_ms` or `idle_timeout_ms` is stopped by the Host; the SDK keeps
+waiting until `max(clientTimeoutMs, timeout_ms + 5000)` so the Host's own error
+wins. Aborting a dispatched call posts `backend.cancel` when the door is
+advertised, and the promise still settles as `unknown_outcome`.
 
 `attachments.read` requires a recent user pick or drop grant (within 30 seconds,
 with a 256 MiB total batch limit), and `attachments.paste-image` prompts for

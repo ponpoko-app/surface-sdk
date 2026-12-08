@@ -40,6 +40,7 @@ export interface HostOperations {
   "host.surface": Checked<SurfaceOperation, {
     "tool.file": [FilePickRequest, { path: string | null }];
     "tool.paste": [undefined, PasteAnswer];
-    "backend.call": [{ method: string; params?: unknown }, unknown];
+    "backend.call": [{ method: string; params?: unknown; timeout_ms?: number; idle_timeout_ms?: number }, unknown];
+    "backend.cancel": [{ request_id: string }, { cancelled: boolean }];
   }>;
 }

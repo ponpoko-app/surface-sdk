@@ -1,6 +1,6 @@
 {
   "name": "@ponpoko-app/surface-sdk",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "Build Ponpoko surfaces with a pinned starter, native controls and the typed Host broker.",
   "engines": {
@@ -23,8 +23,12 @@
       "default": "./research.backend.mjs"
     },
     "./backend": {
-      "types": "./host-ai.backend.d.mts",
-      "default": "./host-ai.backend.mjs"
+      "types": "./backend.d.mts",
+      "default": "./backend.mjs"
+    },
+    "./task": {
+      "types": "./task.d.mts",
+      "default": "./task.mjs"
     },
     "./protocol": {
       "types": "./protocol.ts",
@@ -90,6 +94,12 @@
     "host-ai*.mjs",
     "host-ai.d.mts",
     "host-ai.backend.d.mts",
+    "backend.mjs",
+    "backend.d.mts",
+    "backend-server.mjs",
+    "backend-ai.mjs",
+    "backend-jobs.mjs",
+    "task.*",
     "protocol.*",
     "platform-types.d.ts",
     "work-*.d.ts",

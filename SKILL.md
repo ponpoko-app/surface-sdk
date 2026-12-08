@@ -29,7 +29,11 @@ also supports `description` (shown in the App Launcher) and an optional
 
 For Host AI, pass `ai_io` to seed the declaration and fixtures at creation.
 Use `host.ai` or import `createBackendAi` from
-`@ponpoko-app/surface-sdk/backend`. Keep the declared AI contract and use
+`@ponpoko-app/surface-sdk/backend`. Long backend work belongs in a job: pass
+`{timeoutMs, idleTimeoutMs}` to `host.backend()`, watch `host.onBackendEvent()` for
+`backend.notification` / `restarted` / `stopped` / `dead`, and drive the UI with
+`createTaskController(host)` from `@ponpoko-app/surface-sdk/task` (`run` or
+`runJob`, `stalled` watchdog, optimistic `cancel`). Keep the declared AI contract and use
 representative requests in `ai-requests.json`. Check setup without inference
 with `validate(request, true)`. An aborted or timed-out mutation can have an
 unknown outcome. Inspect the original receipt or side effect before retrying.

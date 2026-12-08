@@ -32,7 +32,8 @@
     "host.surface": [
       "tool.file",
       "tool.paste",
-      "backend.call"
+      "backend.call",
+      "backend.cancel"
     ]
   },
   "errors": [

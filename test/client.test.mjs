@@ -99,6 +99,67 @@ test("cursor failures, providers events and drops retain their information and s
   } finally { client.dispose(); }
 });
 
+test("backend calls forward timeout hints, extend the local wait and cancel through the Host door", async () => {
+  const { client, deliver, requests } = setup();
+  try {
+    await client.ready();
+    const call = client.backend("app.slow", { id: 1 }, { timeoutMs: 30000, idleTimeoutMs: 5000 });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(requests[0].payload, { method: "app.slow", params: { id: 1 }, timeout_ms: 30000, idle_timeout_ms: 5000 });
+    deliver({ request_id: requests[0].request_id, ok: true, result: { ok: true } });
+    assert.deepEqual(await call, { ok: true });
+
+    const controller = new AbortController();
+    const waiting = client.backend("app.write", {}, { signal: controller.signal });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    controller.abort();
+    await assert.rejects(waiting, { code: "unknown_outcome" });
+    assert.equal(requests.filter(row => row.operation === "backend.cancel").length, 0);
+  } finally { client.dispose(); }
+});
+
+test("an abort fires a fire-and-forget backend.cancel only when the Host advertises the door", async () => {
+  const doors = ["host.surface.backend.call", "host.surface.backend.cancel"];
+  const { client, deliver, requests } = setup();
+  try {
+    await client.ready();
+    deliver({ control: "ponpoko.host.hello", protocol: 1, contracts: { ai: CONTRACT }, doors });
+    const controller = new AbortController();
+    const waiting = client.backend("app.write", {}, { signal: controller.signal });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const dispatched = requests.at(-1);
+    controller.abort();
+    await assert.rejects(waiting, { code: "unknown_outcome" });
+    const cancel = requests.find(row => row.operation === "backend.cancel");
+    assert.equal(cancel.namespace, "host.surface");
+    assert.deepEqual(cancel.payload, { request_id: dispatched.request_id });
+    assert.notEqual(cancel.request_id, dispatched.request_id);
+  } finally { client.dispose(); }
+});
+
+test("backend notifications and lifecycle events reach onBackendEvent with typed shapes", async () => {
+  const { client, deliver } = setup();
+  try {
+    await client.ready();
+    const seen = [];
+    const off = client.onBackendEvent(event => seen.push(event));
+    deliver({ event_id: "backend:1", seq: 1, type: "backend.notification", method: "job.progress", params: { percent: 40 }, timestamp: 11 });
+    deliver({ event_id: "backend:2", seq: 2, type: "backend.restarted", state: "running", pid: 77, timestamp: 12 });
+    deliver({ event_id: "backend:3", seq: 3, type: "backend.stopped", state: "stopped", pid: 77, reason: "idle", timestamp: 13 });
+    deliver({ event_id: "backend:4", seq: 4, type: "backend.dead", state: "dead", pid: 77, reason: "exit 1", timestamp: 14 });
+    deliver({ event_id: "backend:5", seq: 5, type: "backend.notification", timestamp: 15 });
+    deliver({ event_id: "backend:6", seq: 6, type: "providers-changed", payload: {} });
+    off();
+    deliver({ event_id: "backend:7", seq: 7, type: "backend.dead", state: "dead", pid: 77, timestamp: 16 });
+    assert.deepEqual(seen, [
+      { kind: "notification", method: "job.progress", params: { percent: 40 }, event_id: "backend:1", seq: 1, timestamp: 11 },
+      { kind: "lifecycle", event: "restarted", state: "running", pid: 77, reason: undefined, event_id: "backend:2", seq: 2, timestamp: 12 },
+      { kind: "lifecycle", event: "stopped", state: "stopped", pid: 77, reason: "idle", event_id: "backend:3", seq: 3, timestamp: 13 },
+      { kind: "lifecycle", event: "dead", state: "dead", pid: 77, reason: "exit 1", event_id: "backend:4", seq: 4, timestamp: 14 },
+    ]);
+  } finally { client.dispose(); }
+});
+
 test("a palette update removes stale Host roles and leaves author styles alone", async () => {
   const { client, deliver } = setup();
   const values = new Map([["--pp-accent", "#6f2448"]]);

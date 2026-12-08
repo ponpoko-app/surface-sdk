@@ -34,7 +34,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `dist/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.4.0`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.5.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -81,7 +81,34 @@ await host.backend("note.read", { id: "welcome" });
 ```
 
 The method map is a TypeScript contract. Declare the matching names in
-`surface.json` and validate untrusted input in the backend. The platform covers
+`surface.json` and validate untrusted input in the backend.
+
+Long backend work uses `host.backend(method, params, { signal, timeoutMs, idleTimeoutMs })`.
+The limits travel to the Host as `timeout_ms` / `idle_timeout_ms`, and the SDK waits at least
+`max(clientTimeoutMs, timeoutMs + 5000)` so the Host's own verdict arrives first. Aborting a
+dispatched call posts `host.surface.backend.cancel` when the handshake advertises that door;
+the promise still settles as `unknown_outcome`. `host.onBackendEvent(handler)` receives
+`{kind: "notification", method, params, event_id, seq, timestamp}` and
+`{kind: "lifecycle", event: "restarted" | "stopped" | "dead", state, pid, reason, ...}`.
+
+```ts
+import { createTaskController } from "@ponpoko-app/surface-sdk/task";
+
+const task = createTaskController(host, { stallMs: 22000, timeoutMs: 120000 });
+task.onChange(({ state }) => render(state)); // idle | running | stalled | error | cancelled
+await task.runJob({
+  start: () => host.backend("note.export", {}),
+  status: id => host.backend("note.export.status", { id }),
+  cancel: id => host.backend("note.export.cancel", { id }),
+  eventMethod: "note.export.progress",
+});
+```
+
+`run(fn)` receives `{ signal, touch }`; call `touch()` on progress so the stall watchdog stays
+quiet. `cancel()` flips the local state immediately and reports `{ cancelled: true, optimistic:
+true }` when the backend does not answer within `cancelTimeoutMs`. `classifyTaskError(error)`
+maps Host codes onto `cancelled | stalled | timeout | unknown_outcome | unavailable | error`
+with a `retryable` flag. The platform covers
 attachments, file save dialogs,
 preferences, provider summaries, settings, external links, research and AI.
 The surface namespace covers a file dialog, clipboard reading and backend calls.

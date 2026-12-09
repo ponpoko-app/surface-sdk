@@ -1,5 +1,6 @@
 import { createSurfaceClient } from "@ponpoko-app/surface-sdk";
 import { bindSurfaceTheme } from "@ponpoko-app/surface-sdk/theme";
+import { initSurfaceTooltips } from "@ponpoko-app/surface-sdk/ui";
 
 function showBanner(message: string): void {
   const banner = document.getElementById("host-banner");
@@ -24,6 +25,8 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 async function boot(): Promise<void> {
+  const cleanupTooltips = initSurfaceTooltips();
+  addEventListener("pagehide", cleanupTooltips, { once: true });
   const hosted = window.parent !== window && new URLSearchParams(location.search).has("view");
   if (!hosted) {
     markReady("true");

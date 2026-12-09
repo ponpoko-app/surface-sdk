@@ -1,6 +1,6 @@
 {
   "sdk_version": "1.5.0",
-  "host_source_version": "0.20.25",
+  "host_source_version": "0.20.26",
   "protocol": 1,
   "ai": {
     "version": 1,
@@ -52,7 +52,7 @@
     "starter/README.md": "af487d4d4278cd9326cb9c97fa9c025cd4673473dd500ee0f3a5799a0c710482",
     "starter/build.mjs": "721b12fc704e2f6e4cb1dfa900494a9f3c19980ca86ad79d3b54d7801a18a20c",
     "starter/index.html": "a525428e62c4a25674673f4d1d96b17f1622d11373252dd4d75d1916780bf645",
-    "starter/main.ts": "79c86435a5e3f34dc1ec44730d71ea4b775a5e945fc26bcbc4f8889a5b7606ff",
+    "starter/main.ts": "4c17bc539d2525bb6c3d410452a49a2656c60bf1424d0a5d3811f4ebc06e1761",
     "starter/surface.css": "f7c4c33e0a0730669451ffd1d3bc1b6f1252baca9c602397d601335b500fdfb6",
     "starter/tsconfig.json": "f232c36efabd6e3e513c44538d2fc0f5dd70eced3b182f870c6fa69b7fa8c4bb",
     "storage.d.mts": "41111e5816e0bb37a0ee30b3eed770e03eed384e5a7ee16cc8196ec40f4e5c2c",
@@ -71,14 +71,15 @@
     "test/storage.test.mjs": "037a523098e834c522545043a50590aec651e5412810a8d3116d526028180cdf",
     "test/task.test.mjs": "4641cf694d7359183907ab60bae7a148ac16ffa506b9ba880480bf84d0a53b52",
     "test/testing.test.mjs": "65ab6fea96421310d636a6045f89504871b164e064b52762d3bffc1d5990e121",
+    "test/ui.test.mjs": "32c8fc03e6305f85121db6d810c47655190bfecd9810da4759937448cb9c6fba",
     "testing.d.mts": "efcec4b56f794044e9310b7e6daaf1a0b7f2ba413c1d6fa3e076d897e1aea419",
     "testing.mjs": "6bdc4b57b64637773e42989e184c61dd8b8cd197e40958cf43157c50fed26467",
     "theme.d.mts": "0e767ce4f345cc20013cc5a52261cf47ddf3d77201f7ef150c0841d9d70a0e01",
     "theme.mjs": "a592852ff2d817ee1d68f3bc1d3a752edbfc957e4517e4608d84b7bb6f3c6252",
-    "ui/components.css": "b9c476befb40bf62eea34f7c01a6b8976c503107471b801ee07bfe9807e49c7b",
-    "ui/index.d.mts": "ee4b608667e792503a1c67f84b409e7a2af66a3594e213cd56b05faf13299ebe",
-    "ui/index.mjs": "b1db25fe5fa552c13f4fdbf134c5a33264b3b98104a2d5b01c9c21e2f58b940c",
-    "ui/tokens.css": "f02c7c3277a7d99a6231bd3adf5886990e052a1ae06880c1a9b5abd36676d4f1",
+    "ui/components.css": "d06f2f71f58e1b55b6e590b4f7a90bf05181c23406b0328728b5f3dc1c1efb2b",
+    "ui/index.d.mts": "4fb630d140a12b90f34c3c05569a9f72cf52b9d4ed5e370d73fb5b46accd7216",
+    "ui/index.mjs": "ebd90663c9011c0f9fe6c274f4e799468cfcfcab7763dc10c912496d238fcccc",
+    "ui/tokens.css": "706acbcfcf6a87b6e2482135a74135d7703380ac5c290c64a07791af43bc04d3",
     "wait.mjs": "4675620faafa78e6b38b5e1542d2ab1a78cbf9148aeb351e97b608a395ce0228",
     "release/protection.cjs": "b040552903cca5b865fdb2086b3b3810f0abf0d16c9fe8c4e00d27c9c3bf984e",
     ".gitattributes": "d71f50c4bfa0e45b0f7cf73078a0f49ac877ddb5a8c15f15c1f5d479dfff7993",
@@ -102,7 +103,7 @@
     "examples/hello/sdk/task.mjs": "d0eefaaccb1fc74a34a4707f153722f6b1be5dc8b6fa362b0c858d5b874f431a",
     "work-types.d.ts": "3df9847d810873712780e79d80b9a547ac73a02bb7693de2f73169311e1cf600",
     "work-git.d.ts": "0b9315df869426fc7e51ffc4202434eec2863d59673deb145daf2a5f62c6adf4",
-    "work-layout.d.ts": "3b38c8a3e0e334e01df1ad4ecfc75f739a7b08f496b5e8a180d847d626a7db34",
+    "work-layout.d.ts": "ec2f578c82ece887f302949531706df1559841311cd99946ab4d07de642eaa84",
     "platform-types.d.ts": "a67d5b06efdb7e74cae52633a0f828e80c3762f796ab35aa74f6ee572e797227"
   }
 }

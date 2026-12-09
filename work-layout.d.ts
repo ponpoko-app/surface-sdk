@@ -1,11 +1,4 @@
 export type LayoutKind = "header" | "sidebar" | "content" | "card" | "list" | "form" | "button" | "input" | "chart" | "canvas";
-export type LayoutArchetype = "editorial" | "ledger" | "workspace" | "instrument" | "gallery";
-
-export interface LayoutStyle {
-  archetype: LayoutArchetype;
-  mood?: string;
-  accent_hint?: string;
-}
 
 export interface LayoutFeature {
   id: string;
@@ -36,7 +29,6 @@ export interface LayoutDocument {
   width: number;
   height: number;
   blocks: LayoutBlock[];
-  style_direction?: LayoutStyle;
   inferred_features?: LayoutFeature[];
   happy_flows?: LayoutFlow[];
 }

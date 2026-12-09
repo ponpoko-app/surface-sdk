@@ -1,6 +1,6 @@
 {
   "sdk_version": "1.5.0",
-  "host_source_version": "0.20.24",
+  "host_source_version": "0.20.25",
   "protocol": 1,
   "ai": {
     "version": 1,
@@ -75,10 +75,10 @@
     "testing.mjs": "6bdc4b57b64637773e42989e184c61dd8b8cd197e40958cf43157c50fed26467",
     "theme.d.mts": "0e767ce4f345cc20013cc5a52261cf47ddf3d77201f7ef150c0841d9d70a0e01",
     "theme.mjs": "a592852ff2d817ee1d68f3bc1d3a752edbfc957e4517e4608d84b7bb6f3c6252",
-    "ui/components.css": "9115cafe1a12522aad92bb8beaec5ffd57b1e330924068fec8f7b3afdedc6bf0",
-    "ui/index.d.mts": "7d34a3295cd45e6f02753e1fac126eaa3507256defb5c77f685663dc064e2841",
-    "ui/index.mjs": "58eee16722f3158a69d1b907fe576c2d50692257241e2af75f13951d7c6db6be",
-    "ui/tokens.css": "07660ac1677e4843aabd5c0aa7ce204cbef0b2ab840b3e5f015b43892ff7e9da",
+    "ui/components.css": "b9c476befb40bf62eea34f7c01a6b8976c503107471b801ee07bfe9807e49c7b",
+    "ui/index.d.mts": "ee4b608667e792503a1c67f84b409e7a2af66a3594e213cd56b05faf13299ebe",
+    "ui/index.mjs": "b1db25fe5fa552c13f4fdbf134c5a33264b3b98104a2d5b01c9c21e2f58b940c",
+    "ui/tokens.css": "f02c7c3277a7d99a6231bd3adf5886990e052a1ae06880c1a9b5abd36676d4f1",
     "wait.mjs": "4675620faafa78e6b38b5e1542d2ab1a78cbf9148aeb351e97b608a395ce0228",
     "release/protection.cjs": "b040552903cca5b865fdb2086b3b3810f0abf0d16c9fe8c4e00d27c9c3bf984e",
     ".gitattributes": "d71f50c4bfa0e45b0f7cf73078a0f49ac877ddb5a8c15f15c1f5d479dfff7993",

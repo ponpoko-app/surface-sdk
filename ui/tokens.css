@@ -5,7 +5,7 @@
   --pp-raised: var(--pp-host-raised, #ffffff);
   --pp-text: var(--pp-host-text, #161a15);
   --pp-muted: var(--pp-host-muted, #5f685d);
-  --pp-subtle: var(--pp-host-subtle, #7a8377);
+  --pp-subtle: var(--pp-host-subtle, #5d665b);
   --pp-accent: var(--pp-host-accent, #256b32);
   --pp-on-accent: var(--pp-host-on-accent, #ffffff);
   --pp-accent-secondary: var(--pp-host-accent-secondary, #8a681e);
@@ -33,24 +33,24 @@
   --pp-size-section: .95rem;
   --pp-size-meta: .72rem;
   --pp-heading-weight: 650;
-  --pp-leading: 1.48;
-  --pp-leading-thai: 1.6;
+  --pp-leading: 1.55;
+  --pp-leading-thai: 1.7;
   --pp-space-1: .2rem;
   --pp-space-2: .4rem;
   --pp-space-3: .65rem;
-  --pp-space-4: .85rem;
-  --pp-space-5: 1.25rem;
-  --pp-space-6: 1.75rem;
+  --pp-space-4: 1rem;
+  --pp-space-5: 1.5rem;
+  --pp-space-6: 2rem;
   --pp-radius-sm: 4px;
-  --pp-radius: 6px;
-  --pp-radius-lg: 8px;
+  --pp-radius: 8px;
+  --pp-radius-lg: 12px;
   --pp-radius-pill: 999px;
   --pp-border-width: 1px;
   --pp-shadow-sm: 0 1px 2px rgba(16, 24, 16, .05), 0 0 0 1px rgba(24, 34, 22, .05);
   --pp-shadow-md: 0 2px 4px rgba(16, 24, 16, .07), 0 0 0 1px rgba(24, 34, 22, .06);
   --pp-shadow-lg: 0 8px 24px rgba(16, 24, 16, .12), 0 0 0 1px rgba(24, 34, 22, .07);
   --pp-shadow: var(--pp-shadow-sm);
-  --pp-control-height: 1.875rem;
+  --pp-control-height: 2.125rem;
   --pp-control-inset: var(--pp-space-3);
   --pp-row-inset: var(--pp-space-2);
   --pp-motion: 120ms;
@@ -60,6 +60,7 @@
 
 :root:where([data-pp-host-theme="dark"]) {
   --pp-scheme: dark;
+  --pp-subtle: var(--pp-host-subtle, #848b99);
   --pp-backdrop: rgba(0, 0, 0, .62);
   --pp-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255, 255, 255, .06);
   --pp-shadow-md: 0 4px 12px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .07);

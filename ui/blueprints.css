@@ -1,0 +1,692 @@
+/* Ponpoko Surface SDK — native desktop app-shell blueprints (v1.7.0) */
+
+.pp-app {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: grid;
+  background: var(--pp-canvas);
+  color: var(--pp-text);
+  font: var(--pp-size-body)/var(--pp-leading) var(--pp-font);
+  grid-template-columns: 1fr;
+  grid-template-rows: 44px 1fr 26px;
+  grid-template-areas: "topbar" "main" "status";
+}
+
+.pp-app > .pp-banner:not([hidden]) {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  background: var(--pp-panel);
+  box-shadow: 0 1px 0 var(--pp-border), 0 6px 16px rgb(0 0 0 / 0.18);
+}
+
+.pp-app > .pp-banner:not([hidden])[data-tone="error"] {
+  background: color-mix(in srgb, var(--pp-danger) 14%, var(--pp-panel));
+}
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-banner:not([hidden]) {
+  top: 0;
+}
+
+.pp-app *,
+.pp-app *::before,
+.pp-app *::after { box-sizing: border-box; }
+
+.pp-app > * { min-width: 0; min-height: 0; }
+
+.pp-app-topbar {
+  grid-area: topbar;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-2);
+  padding: 0 var(--pp-space-3);
+  background: var(--pp-panel);
+  border-bottom: var(--pp-border-width) solid var(--pp-border);
+  overflow: hidden;
+}
+
+.pp-app-topbar .pp-app-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-app-topbar .pp-app-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-1);
+  flex: 0 0 auto;
+}
+
+.pp-app-statusbar {
+  grid-area: status;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-3);
+  padding: 0 var(--pp-space-3);
+  background: var(--pp-panel);
+  border-top: var(--pp-border-width) solid var(--pp-border);
+  color: var(--pp-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pp-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pp-canvas);
+}
+
+.pp-pane-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--pp-space-3);
+}
+
+/* .pp-grid and .pp-sidebar are also layout primitives in components.css; when
+   they are used as a top-level pane they must behave like a pane, not a grid. */
+.pp-app > .pp-pane.pp-grid,
+.pp-app > .pp-pane.pp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.pp-pane-header {
+  flex: 0 0 auto;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-2);
+  padding: 0 var(--pp-space-3);
+  background: var(--pp-surface);
+  border-bottom: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-pane-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-text);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-pane-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--pp-muted);
+}
+
+.pp-pane-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-1);
+  flex: 0 0 auto;
+}
+
+.pp-section-header {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pp-text);
+  margin: 0 0 var(--pp-space-2);
+  padding-bottom: var(--pp-space-1);
+  border-bottom: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app .pp-label,
+.pp-app .pp-field-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--pp-muted);
+}
+
+.pp-kpi-strip {
+  display: flex;
+  align-items: stretch;
+  background: var(--pp-surface);
+  border-bottom: var(--pp-border-width) solid var(--pp-border);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.pp-kpi {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px var(--pp-space-3);
+  border-right: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-kpi:last-child { border-right: 0; }
+
+.pp-kpi-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pp-text);
+  line-height: 1.2;
+}
+
+.pp-kpi-label {
+  font-size: 11px;
+  color: var(--pp-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-2);
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: transparent;
+  color: var(--pp-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--pp-motion) ease;
+}
+
+.pp-nav-item:hover { background: var(--pp-hover); }
+
+.pp-nav-item[aria-current="page"],
+.pp-nav-item[data-active="true"] {
+  background: var(--pp-selection);
+  color: var(--pp-accent);
+  font-weight: 600;
+}
+
+.pp-nav-item:focus-visible {
+  outline: 2px solid var(--pp-focus);
+  outline-offset: -2px;
+}
+
+.pp-tool-rail {
+  width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-2) 0;
+  background: var(--pp-panel);
+  border-right: var(--pp-border-width) solid var(--pp-border);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.pp-tool-rail .pp-tool {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: transparent;
+  color: var(--pp-muted);
+  cursor: pointer;
+}
+
+.pp-tool-rail .pp-tool:hover { background: var(--pp-hover); color: var(--pp-text); }
+
+.pp-tool-rail .pp-tool[aria-pressed="true"],
+.pp-tool-rail .pp-tool[data-active="true"] {
+  background: var(--pp-selection);
+  color: var(--pp-accent);
+}
+
+.pp-drawer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pp-surface);
+  border-left: var(--pp-border-width) solid var(--pp-border);
+  transition: transform var(--pp-motion) ease;
+}
+
+.pp-drawer[data-pp-drawer-state="closed"] { display: none; }
+
+.pp-drawer-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--pp-backdrop);
+}
+
+.pp-drawer-overlay .pp-drawer {
+  width: min(360px, 92vw);
+  box-shadow: var(--pp-shadow-lg);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] {
+  grid-template-columns: 232px 1fr 310px;
+  grid-template-rows: 44px 1fr 26px;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "sidebar main inspector"
+    "status status status";
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] > .pp-sidebar {
+  grid-area: sidebar;
+  background: var(--pp-panel);
+  border-right: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] > .pp-main { grid-area: main; }
+
+.pp-app[data-pp-layout="three-pane-inspector"] > .pp-inspector {
+  grid-area: inspector;
+  background: var(--pp-surface);
+  border-left: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="true"] {
+  grid-template-columns: 0 1fr 310px;
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"][data-pp-inspector-collapsed="true"] {
+  grid-template-columns: 232px 1fr 0;
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="true"][data-pp-inspector-collapsed="true"] {
+  grid-template-columns: 0 1fr 0;
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="true"] > .pp-sidebar,
+.pp-app[data-pp-layout="three-pane-inspector"][data-pp-inspector-collapsed="true"] > .pp-inspector {
+  display: none;
+}
+
+.pp-app[data-pp-layout="master-detail"] {
+  grid-template-columns: 300px 1fr;
+  grid-template-rows: 44px 1fr;
+  grid-template-areas:
+    "topbar topbar"
+    "master detail";
+}
+
+.pp-app[data-pp-layout="master-detail"] > .pp-master {
+  grid-area: master;
+  background: var(--pp-panel);
+  border-right: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="master-detail"] > .pp-detail { grid-area: detail; }
+
+.pp-app[data-pp-layout="master-detail"] > .pp-app-statusbar { display: none; }
+
+.pp-app[data-pp-layout="master-detail"][data-pp-sidebar-collapsed="true"] {
+  grid-template-columns: 0 1fr;
+}
+
+.pp-app[data-pp-layout="master-detail"][data-pp-sidebar-collapsed="true"] > .pp-master { display: none; }
+
+.pp-app[data-pp-layout="workbench-canvas"] {
+  grid-template-columns: 52px 1fr 280px;
+  grid-template-rows: 44px 1fr 0;
+  grid-template-areas:
+    "topbar topbar topbar"
+    "rail stage props"
+    "rail drawer props";
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-tool-rail { grid-area: rail; }
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-stage { grid-area: stage; }
+
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-props {
+  grid-area: props;
+  background: var(--pp-surface);
+  border-left: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-drawer {
+  grid-area: drawer;
+  border-left: 0;
+  border-top: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-drawer { display: none; }
+
+.pp-app[data-pp-layout="workbench-canvas"][data-pp-drawer-open="true"] {
+  grid-template-rows: 44px 1fr 200px;
+}
+
+.pp-app[data-pp-layout="workbench-canvas"][data-pp-drawer-open="true"] > .pp-drawer { display: flex; }
+
+.pp-app[data-pp-layout="workbench-canvas"][data-pp-inspector-collapsed="true"] {
+  grid-template-columns: 52px 1fr 0;
+}
+
+.pp-app[data-pp-layout="workbench-canvas"][data-pp-inspector-collapsed="true"] > .pp-props { display: none; }
+
+.pp-app[data-pp-layout="workbench-canvas"] > .pp-app-statusbar { display: none; }
+
+.pp-app[data-pp-layout="data-grid-ops"] {
+  position: relative;
+  grid-template-columns: 1fr;
+  grid-template-rows: 44px auto 1fr 26px;
+  grid-template-areas:
+    "topbar"
+    "kpi"
+    "grid"
+    "status";
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-kpi-strip { grid-area: kpi; }
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid {
+  grid-area: grid;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid > .pp-pane-body { overflow-x: auto; }
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--pp-surface);
+  border-bottom: var(--pp-border-width) solid var(--pp-border-strong);
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pp-muted);
+  padding: 6px var(--pp-space-3);
+  white-space: nowrap;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid tbody td {
+  border-bottom: var(--pp-border-width) solid var(--pp-border);
+  padding: 6px var(--pp-space-3);
+  font-size: var(--pp-size-ui);
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-grid tbody tr:hover { background: var(--pp-hover); }
+
+.pp-app[data-pp-layout="data-grid-ops"] > .pp-drawer {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  bottom: 26px;
+  width: min(360px, 92vw);
+  z-index: 15;
+  display: none;
+  box-shadow: var(--pp-shadow-lg);
+}
+
+.pp-app[data-pp-layout="data-grid-ops"][data-pp-drawer-open="true"] > .pp-drawer { display: flex; }
+
+.pp-app[data-pp-layout="command-workspace"] {
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: 1fr;
+  grid-template-areas: "sidebar main";
+}
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-sidebar {
+  grid-area: sidebar;
+  background: var(--pp-panel);
+  border-right: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-main {
+  grid-area: main;
+  display: grid;
+  grid-template-rows: 44px 1fr;
+  grid-template-columns: 1fr;
+  grid-template-areas: "topbar" "stage";
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-main > .pp-app-topbar { grid-area: topbar; }
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-main > .pp-stage { grid-area: stage; }
+
+.pp-app[data-pp-layout="command-workspace"] > .pp-app-statusbar { display: none; }
+
+.pp-app[data-pp-layout="command-workspace"][data-pp-sidebar-collapsed="true"] {
+  grid-template-columns: 0 1fr;
+}
+
+.pp-app[data-pp-layout="command-workspace"][data-pp-sidebar-collapsed="true"] > .pp-sidebar { display: none; }
+
+.pp-app[data-pp-layout="focused-utility"] {
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: 44px 1fr 52px;
+  grid-template-areas:
+    "topbar topbar"
+    "stage history"
+    "actions actions";
+}
+
+.pp-app[data-pp-layout="focused-utility"] > .pp-stage { grid-area: stage; }
+
+.pp-app[data-pp-layout="focused-utility"] > .pp-history {
+  grid-area: history;
+  background: var(--pp-surface);
+  border-left: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="focused-utility"] > .pp-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-2);
+  padding: 0 var(--pp-space-3);
+  background: var(--pp-raised);
+  border-top: var(--pp-border-width) solid var(--pp-border);
+}
+
+.pp-app[data-pp-layout="focused-utility"] > .pp-app-statusbar { display: none; }
+
+.pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="false"] {
+  grid-template-columns: 1fr 0;
+}
+
+.pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="false"] > .pp-history { display: none; }
+
+.pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="true"] {
+  grid-template-columns: 1fr 300px;
+}
+
+@media (max-width: 1040px) {
+  /* Narrow screens: single-column shell. Every state variant is repeated at
+     equal-or-higher specificity so state columns can never win here and leave
+     a dead 0px track behind. */
+  .pp-app[data-pp-layout="three-pane-inspector"],
+  .pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="true"],
+  .pp-app[data-pp-layout="three-pane-inspector"][data-pp-inspector-collapsed="true"],
+  .pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="true"][data-pp-inspector-collapsed="true"] {
+    grid-template-columns: 1fr;
+    grid-template-areas: "topbar" "main" "status";
+  }
+
+  .pp-app[data-pp-layout="master-detail"],
+  .pp-app[data-pp-layout="master-detail"][data-pp-sidebar-collapsed="true"] {
+    grid-template-columns: 1fr;
+    grid-template-areas: "topbar" "detail";
+  }
+
+  .pp-app[data-pp-layout="command-workspace"],
+  .pp-app[data-pp-layout="command-workspace"][data-pp-sidebar-collapsed="true"] {
+    grid-template-columns: 1fr;
+    grid-template-areas: "main";
+  }
+
+  .pp-app[data-pp-layout="focused-utility"],
+  .pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="true"],
+  .pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="false"] {
+    grid-template-columns: 1fr;
+    grid-template-areas: "topbar" "stage" "actions";
+  }
+
+  .pp-app[data-pp-layout="workbench-canvas"],
+  .pp-app[data-pp-layout="workbench-canvas"][data-pp-inspector-collapsed="true"],
+  .pp-app[data-pp-layout="workbench-canvas"][data-pp-drawer-open="true"] {
+    grid-template-columns: 52px 1fr;
+    grid-template-areas:
+      "topbar topbar"
+      "rail stage"
+      "rail drawer";
+  }
+
+  /* Side panes are collapsed by default at this width... */
+  .pp-app[data-pp-layout] > .pp-sidebar,
+  .pp-app[data-pp-layout] > .pp-inspector,
+  .pp-app[data-pp-layout] > .pp-master,
+  .pp-app[data-pp-layout] > .pp-props,
+  .pp-app[data-pp-layout] > .pp-history { display: none; }
+
+  /* ...but an explicitly expanded pane opens as an overlay drawer instead of
+     being permanently unreachable. */
+  .pp-app[data-pp-layout="three-pane-inspector"]:not([data-pp-sidebar-collapsed="true"]) > .pp-sidebar,
+  .pp-app[data-pp-layout="master-detail"]:not([data-pp-sidebar-collapsed="true"]) > .pp-master,
+  .pp-app[data-pp-layout="command-workspace"]:not([data-pp-sidebar-collapsed="true"]) > .pp-sidebar {
+    display: flex;
+    position: absolute;
+    top: 44px;
+    bottom: 26px;
+    left: 0;
+    width: min(300px, 88vw);
+    z-index: 20;
+    box-shadow: var(--pp-shadow-lg);
+  }
+
+  .pp-app[data-pp-layout="three-pane-inspector"]:not([data-pp-inspector-collapsed="true"]) > .pp-inspector,
+  .pp-app[data-pp-layout="workbench-canvas"]:not([data-pp-inspector-collapsed="true"]) > .pp-props,
+  .pp-app[data-pp-layout="focused-utility"]:not([data-pp-drawer-open="false"]) > .pp-history {
+    display: flex;
+    position: absolute;
+    top: 44px;
+    bottom: 26px;
+    right: 0;
+    width: min(300px, 88vw);
+    z-index: 20;
+    box-shadow: var(--pp-shadow-lg);
+  }
+}
+
+@media (max-width: 720px) {
+  .pp-app[data-pp-layout],
+  .pp-app[data-pp-layout][data-pp-sidebar-collapsed="true"],
+  .pp-app[data-pp-layout][data-pp-inspector-collapsed="true"],
+  .pp-app[data-pp-layout][data-pp-sidebar-collapsed="true"][data-pp-inspector-collapsed="true"],
+  .pp-app[data-pp-layout][data-pp-drawer-open="true"],
+  .pp-app[data-pp-layout][data-pp-drawer-open="false"] {
+    grid-template-columns: 1fr;
+    grid-template-rows: 44px 1fr 26px;
+    grid-template-areas: "topbar" "main" "status";
+  }
+
+  .pp-app[data-pp-layout="data-grid-ops"],
+  .pp-app[data-pp-layout="data-grid-ops"][data-pp-drawer-open="true"] {
+    grid-template-rows: 44px auto 1fr 26px;
+    grid-template-areas: "topbar" "kpi" "main" "status";
+  }
+
+  .pp-app[data-pp-layout="command-workspace"],
+  .pp-app[data-pp-layout="command-workspace"][data-pp-sidebar-collapsed="true"] {
+    grid-template-rows: 1fr;
+    grid-template-areas: "main";
+  }
+
+  /* .pp-actions is a real 52px action bar, never the 26px status row. */
+  .pp-app[data-pp-layout="focused-utility"],
+  .pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="true"],
+  .pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="false"] {
+    grid-template-rows: 44px 1fr 52px;
+    grid-template-areas: "topbar" "main" "actions";
+  }
+
+  .pp-app[data-pp-layout="workbench-canvas"],
+  .pp-app[data-pp-layout="workbench-canvas"][data-pp-inspector-collapsed="true"],
+  .pp-app[data-pp-layout="workbench-canvas"][data-pp-drawer-open="true"] {
+    grid-template-columns: 1fr;
+    grid-template-rows: 44px 1fr 26px;
+    grid-template-areas: "topbar" "main" "status";
+  }
+
+  .pp-app[data-pp-layout] > .pp-sidebar,
+  .pp-app[data-pp-layout] > .pp-inspector,
+  .pp-app[data-pp-layout] > .pp-master,
+  .pp-app[data-pp-layout] > .pp-props,
+  .pp-app[data-pp-layout] > .pp-history,
+  .pp-app[data-pp-layout] > .pp-tool-rail { display: none; }
+
+  .pp-app[data-pp-layout] > .pp-main,
+  .pp-app[data-pp-layout] > .pp-detail,
+  .pp-app[data-pp-layout] > .pp-stage,
+  .pp-app[data-pp-layout] > .pp-grid { grid-area: main; }
+
+  .pp-app[data-pp-layout="master-detail"] > .pp-detail,
+  .pp-app[data-pp-layout="focused-utility"] > .pp-stage,
+  .pp-app[data-pp-layout="workbench-canvas"] > .pp-stage,
+  .pp-app[data-pp-layout="data-grid-ops"] > .pp-grid { grid-area: main; }
+
+  .pp-app[data-pp-layout="command-workspace"] > .pp-main {
+    grid-template-rows: 44px 1fr;
+  }
+
+  .pp-app[data-pp-layout="data-grid-ops"] > .pp-drawer {
+    top: 44px;
+    bottom: 26px;
+    width: 100%;
+  }
+
+  .pp-kpi-strip { flex-wrap: nowrap; }
+  .pp-kpi { flex: 0 0 auto; min-width: 120px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-app *,
+  .pp-app *::before,
+  .pp-app *::after { transition: none !important; }
+}

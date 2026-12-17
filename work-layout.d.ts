@@ -26,6 +26,7 @@ export interface LayoutBlock {
 export interface LayoutDocument {
   title: string;
   note: string;
+  blueprint?: string;
   width: number;
   height: number;
   blocks: LayoutBlock[];

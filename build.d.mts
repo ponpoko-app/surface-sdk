@@ -3,7 +3,7 @@ export interface BuildSurfaceOptions {
   assets?: string[];
   backends?: string[];
   executables?: { backend?: string; cli?: string };
-  styles?: readonly ("tokens" | "components")[];
+  styles?: readonly ("tokens" | "components" | "blueprints")[];
 }
 
 export declare function buildSurface(options?: BuildSurfaceOptions): Promise<void>;

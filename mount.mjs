@@ -1,7 +1,7 @@
 import { createSurfaceClient, HostError } from "./surface.mjs";
 import { bindSurfaceTheme } from "./theme.mjs";
 import { createSurfaceStorage } from "./storage.mjs";
-import { initSurfaceTooltips, errorMessage } from "./ui/index.mjs";
+import { bindAppLayout, errorMessage } from "./ui/index.mjs";
 
 const FALLBACK_CODES = new Set(["stale_view", "host_unavailable"]);
 
@@ -95,8 +95,8 @@ export async function mountSurface(setup, options = {}) {
     view?.removeEventListener?.("unhandledrejection", onRejection);
   });
 
-  const cleanupTooltips = initSurfaceTooltips({ root: doc ?? undefined });
-  cleanups.push(cleanupTooltips);
+  const layout = bindAppLayout(doc ?? undefined);
+  cleanups.push(() => layout.dispose());
 
   let host = null;
   let storage = null;
@@ -133,6 +133,7 @@ export async function mountSurface(setup, options = {}) {
   const handle = {
     host,
     storage,
+    layout,
     showBanner,
     clearBanner,
     markReady,
@@ -141,7 +142,7 @@ export async function mountSurface(setup, options = {}) {
   };
 
   try {
-    await setup({ host, storage, showBanner, clearBanner, signal: controller.signal });
+    await setup({ host, storage, layout, showBanner, clearBanner, signal: controller.signal });
   } catch (error) {
     showBanner(errorMessage(error, "This surface could not start."));
     markReady("error");

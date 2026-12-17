@@ -1,0 +1,28 @@
+:root {
+  --surface-max-width: none;
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] .pp-sidebar .pp-pane-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pp-space-2);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] .pp-main .pp-pane-body {
+  background: var(--pp-canvas);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] .pp-inspector .pp-pane-body {
+  background: var(--pp-surface);
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] .pp-stack {
+  display: grid;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}
+
+.pp-app[data-pp-layout="three-pane-inspector"] .pp-app-statusbar > span:last-child {
+  margin-left: auto;
+}

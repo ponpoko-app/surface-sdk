@@ -434,6 +434,132 @@ export function initSurfaceTooltips(options = {}) {
   };
 }
 
+export function bindAppLayout(root, options = {}) {
+  const doc = root?.nodeType === 9 ? root : (root?.ownerDocument ?? (typeof document === "undefined" ? null : document));
+  const view = doc?.defaultView ?? (typeof window === "undefined" ? null : window);
+  const scope = root ?? doc;
+  const app = scope?.matches?.(".pp-app") ? scope : (scope?.querySelector?.(".pp-app") ?? null);
+  const cleanups = [];
+  const state = {
+    sidebar: app?.dataset?.ppSidebarCollapsed === "true",
+    inspector: app?.dataset?.ppInspectorCollapsed === "true",
+    drawer: app?.dataset?.ppDrawerOpen === "true",
+  };
+
+  function apply() {
+    if (!app?.dataset) return;
+    app.dataset.ppSidebarCollapsed = state.sidebar ? "true" : "false";
+    app.dataset.ppInspectorCollapsed = state.inspector ? "true" : "false";
+    app.dataset.ppDrawerOpen = state.drawer ? "true" : "false";
+    for (const button of scope?.querySelectorAll?.("[data-pp-toggle='sidebar']") ?? []) {
+      button.setAttribute("aria-expanded", state.sidebar ? "false" : "true");
+    }
+    for (const button of scope?.querySelectorAll?.("[data-pp-toggle='inspector']") ?? []) {
+      button.setAttribute("aria-expanded", state.inspector ? "false" : "true");
+    }
+    for (const button of scope?.querySelectorAll?.("[data-pp-toggle='drawer']") ?? []) {
+      button.setAttribute("aria-expanded", state.drawer ? "true" : "false");
+    }
+  }
+
+  function toggleSidebar(force) {
+    state.sidebar = typeof force === "boolean" ? force : !state.sidebar;
+    apply();
+    return state.sidebar;
+  }
+
+  function toggleInspector(force) {
+    state.inspector = typeof force === "boolean" ? force : !state.inspector;
+    apply();
+    return state.inspector;
+  }
+
+  function toggleDrawer(force) {
+    state.drawer = typeof force === "boolean" ? force : !state.drawer;
+    apply();
+    return state.drawer;
+  }
+
+  let openDialogHandle = null;
+
+  function openModal(target) {
+    const dialog = typeof target === "string"
+      ? scope?.querySelector?.(target) ?? doc?.querySelector?.(target)
+      : target ?? scope?.querySelector?.("dialog.pp-dialog") ?? doc?.querySelector?.("dialog.pp-dialog");
+    if (!dialog) return null;
+    openDialogHandle?.close?.();
+    openDialogHandle = openDialog(dialog, { triggerEl: options.triggerEl ?? null });
+    return openDialogHandle;
+  }
+
+  function closeModal() {
+    openDialogHandle?.close?.();
+    openDialogHandle = null;
+  }
+
+  function onClick(event) {
+    const target = event.target;
+    if (typeof target?.closest !== "function") return;
+    const toggle = target.closest("[data-pp-toggle]");
+    if (toggle) {
+      const kind = toggle.getAttribute("data-pp-toggle");
+      if (kind === "sidebar") { toggleSidebar(); return; }
+      if (kind === "inspector") { toggleInspector(); return; }
+      if (kind === "drawer") { toggleDrawer(); return; }
+    }
+    const opener = target.closest("[data-pp-modal-open]");
+    if (opener) {
+      const selector = opener.getAttribute("data-pp-modal-open");
+      openModal(selector && selector !== "true" ? selector : undefined);
+      return;
+    }
+    if (target.closest("[data-pp-modal-close]")) closeModal();
+  }
+
+  function isEditableTarget(target) {
+    const tag = typeof target?.tagName === "string" ? target.tagName.toUpperCase() : "";
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable === true;
+  }
+
+  function onKeyDown(event) {
+    if (!app) return;
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+    if (isEditableTarget(event.target)) return;
+    const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+    if (key === "b") { event.preventDefault?.(); toggleSidebar(); }
+    else if (key === "i") { event.preventDefault?.(); toggleInspector(); }
+  }
+
+  scope?.addEventListener?.("click", onClick);
+  cleanups.push(() => scope?.removeEventListener?.("click", onClick));
+  if (app) {
+    view?.addEventListener?.("keydown", onKeyDown);
+    cleanups.push(() => view?.removeEventListener?.("keydown", onKeyDown));
+  }
+
+  const cleanupTooltips = initSurfaceTooltips({ root: doc ?? undefined });
+  cleanups.push(cleanupTooltips);
+
+  apply();
+
+  return {
+    toggleSidebar,
+    toggleInspector,
+    toggleDrawer,
+    openModal,
+    closeModal,
+    isSidebarCollapsed: () => state.sidebar,
+    isInspectorCollapsed: () => state.inspector,
+    isDrawerOpen: () => state.drawer,
+    dispose() {
+      closeModal();
+      for (const cleanup of cleanups.splice(0)) {
+        try { cleanup(); } catch { /* cleanup must never throw */ }
+      }
+    },
+  };
+}
+
 export function setFieldError(input, message, error) {
   if (!input.id || !message.id) throw new TypeError("The input and its error message need unique IDs.");
   const descriptions = new Set((input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));

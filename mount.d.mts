@@ -1,9 +1,11 @@
 import type { SurfaceClient, Transport } from "./surface.mjs";
 import type { SurfaceStorage } from "./storage.d.mts";
+import type { AppLayoutHandle } from "./ui/index.d.mts";
 
 export interface MountSurfaceContext {
   host: SurfaceClient | null;
   storage: SurfaceStorage;
+  layout: AppLayoutHandle;
   showBanner(message: string): void;
   clearBanner(): void;
   signal: AbortSignal;
@@ -21,6 +23,7 @@ export interface MountSurfaceOptions {
 export interface MountSurfaceHandle {
   host: SurfaceClient | null;
   storage: SurfaceStorage;
+  layout: AppLayoutHandle;
   showBanner(message: string): void;
   clearBanner(): void;
   markReady(state?: "true" | "error"): void;

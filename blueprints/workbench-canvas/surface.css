@@ -1,0 +1,29 @@
+:root {
+  --surface-max-width: none;
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] .pp-tool-rail {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-2) 0;
+}
+
+@media (min-width: 721px) {
+  .pp-app[data-pp-layout="workbench-canvas"] .pp-tool-rail { display: flex; }
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] .pp-stage .pp-pane-body {
+  background: var(--pp-canvas);
+  padding: var(--pp-space-4);
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] .pp-props .pp-pane-body {
+  background: var(--pp-surface);
+}
+
+.pp-app[data-pp-layout="workbench-canvas"] .pp-stack {
+  display: grid;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}

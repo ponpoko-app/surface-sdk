@@ -2,7 +2,7 @@
 
 The starter and browser runtime for installed Ponpoko surfaces. It uses native
 HTML controls, has no JavaScript dependencies and works with Bun's bundler.
-The desktop's `surface_create` tool copies an exact, offline SDK tarball and
+The desktop's `create_surface` tool copies an exact, offline SDK tarball and
 lockfile into every new source folder. Existing surfaces can keep their builder.
 
 ## Build a surface
@@ -34,7 +34,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `dist/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.6.0`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.7.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -182,7 +182,7 @@ this transport run without a native window or provider requests.
 
 ## UI and appearance
 
-New starters use `buildSurface({ styles: [] })` and begin with native HTML.
+New starters use `buildSurface({ styles: ["tokens", "components"] })` and begin with native HTML.
 Use your own stylesheet with the live `--pp-host-*` values from `bindSurfaceTheme`,
 or opt into the SDK styles. `styles: ["tokens"]` copies `sdk-tokens.css`. Add
 `"components"` to copy `sdk-components.css`. Link the chosen files before your
@@ -216,11 +216,11 @@ ink, type and accent in its own stylesheet. To run either, create fresh source
 in Ponpoko and overlay the matching folder under `examples/`. Set
 `styles: ["tokens", "components"]` in `build.mjs` and add a `test` script
 using `bun test`. For Dispatch, enable Host AI with text input and output.
-Run `surface_build`, install `dist/` and run the suite with demonstration data.
+Run `build_surface`, install `dist/` and run the suite with demonstration data.
 
 ## Host AI
 
-Pass `ai_io` to `surface_create` to declare `requires.ai` and seed editable
+Pass `ai_io` to `create_surface` to declare `requires.ai` and seed editable
 fixtures. To add AI to an existing surface, declare the running Host's AI
 contract version, copy `@host/ai-contract.json` into source and create
 `ai-requests.json` with safe representative inputs. The schema and the build's

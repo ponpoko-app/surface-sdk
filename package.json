@@ -1,6 +1,6 @@
 {
   "name": "@ponpoko-app/surface-sdk",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "description": "Build Ponpoko surfaces with a pinned starter, native controls and the typed Host broker.",
   "engines": {
@@ -56,6 +56,8 @@
     },
     "./tokens.css": "./ui/tokens.css",
     "./components.css": "./ui/components.css",
+    "./ui/blueprints.css": "./ui/blueprints.css",
+    "./blueprints/catalog.json": "./blueprints/catalog.json",
     "./ai-contract.json": "./ai-contract.json",
     "./broker-contract.json": "./broker-contract.json"
   },
@@ -80,6 +82,7 @@
     "SKILL.md",
     "starter",
     "ui",
+    "blueprints",
     "bin/ponpoko-surface.mjs",
     "build.*",
     "testing.*",

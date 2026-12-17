@@ -88,9 +88,26 @@ export type BackendHandlers<Methods extends BackendContract<Methods>> = {
   [Name in keyof Methods]: (params: Methods[Name][0]) => Methods[Name][1] | Promise<Methods[Name][1]>;
 };
 
+export interface FilePickOptions {
+  mode?: "file" | "folder" | "save" | "open";
+  directory?: boolean;
+  title?: string;
+  defaultPath?: string;
+  name?: string;
+  [key: string]: unknown;
+}
+
+export interface FilePickResult {
+  path: string | null;
+  canceled: boolean;
+}
+
 export interface SurfaceClient<Methods extends BackendContract<Methods> = never> {
   research: { search(input: SearchRequest, options?: AiRequestOptions): Promise<SearchResponse> };
   ai: HostAi;
+  pickFile(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;
+  pickFolder(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;
+  saveFile(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;
   ready(): Promise<BrokerControl>;
   call<N extends HostNamespace, O extends HostOperation<N>>(
     namespace: N, operation: O, ...args: CallArgs<HostOperations[N][O]>

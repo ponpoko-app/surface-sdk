@@ -3,7 +3,7 @@ name: ponpoko-surface-sdk
 description: Build or update a standalone Ponpoko surface using its public manifest, broker and Host AI contracts, and run compatibility checks without a private Host checkout. Use for surface authoring and integration, not for editing Ponpoko itself.
 ---
 
-Start with [README.md](README.md). In Ponpoko, use `surface_create` for new
+Start with [README.md](README.md). In Ponpoko, use `create_surface` for new
 source and keep its exact SDK tarball and lockfile. Read `index.html`, `main.ts`,
 `surface.json` from that source. Read its stylesheet if it has one. Build with the declared Bun
 script and install its `dist/` folder. When editing an existing bundle, follow
@@ -100,7 +100,7 @@ If the runtime has no supported credential path, explain that missing prerequisi
 and leave the connection disabled. Samples do not prove a live integration.
 
 Before answering or implementing an unfamiliar or changing external API, research
-the current official documentation using available web tools. Poko's `web_search`
+the current official documentation using available web tools. Poko's `search_web`
 uses Ponpoko Cloud; an external coding agent uses its own available search tool.
 Search public technical facts only, never keys, customer data or private URLs.
 Cite sources, identify approval, OAuth and account restrictions, and distinguish

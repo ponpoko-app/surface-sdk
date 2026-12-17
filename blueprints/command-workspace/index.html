@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-pp-ready="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command workspace</title>
+  <link rel="stylesheet" href="sdk-tokens.css">
+  <link rel="stylesheet" href="sdk-components.css">
+  <link rel="stylesheet" href="surface.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app" class="pp-app" data-pp-layout="command-workspace">
+    <div id="host-banner" class="pp-banner" data-tone="error" role="alert" hidden></div>
+
+    <nav class="pp-sidebar pp-pane" aria-label="Workspace navigation">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">▤</span>
+        <h2 class="pp-pane-title">Workspace</h2>
+      </div>
+      <div class="pp-pane-body">
+        <button class="pp-nav-item" type="button" aria-current="page">Overview</button>
+        <button class="pp-nav-item" type="button">Commands</button>
+        <button class="pp-nav-item" type="button">History</button>
+        <button class="pp-nav-item" type="button">Settings</button>
+      </div>
+    </nav>
+
+    <div class="pp-main">
+      <header class="pp-app-topbar">
+        <button class="pp-icon-button" type="button" data-pp-toggle="sidebar" aria-expanded="true" aria-label="Toggle sidebar" data-pp-tooltip="Toggle sidebar">☰</button>
+        <nav class="pp-breadcrumb" aria-label="Breadcrumb">
+          <span>Workspace</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Document</span>
+        </nav>
+        <div class="pp-app-actions">
+          <button class="pp-button" type="button" data-pp-modal-open="dialog.pp-dialog">Run command</button>
+        </div>
+      </header>
+
+      <main class="pp-stage pp-pane">
+        <div class="pp-pane-header">
+          <span class="pp-pane-icon" aria-hidden="true">✎</span>
+          <h1 class="pp-pane-title">Document</h1>
+        </div>
+        <div class="pp-pane-body">
+          <h3 class="pp-section-header">Content</h3>
+          <p id="host-status" class="pp-status" role="status"></p>
+          <div id="document-slot" class="pp-stack"></div>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="pp-dialog" aria-label="Run command">
+      <h2>Run command</h2>
+      <p>Type a command to run in this workspace.</p>
+      <div class="pp-row">
+        <button class="pp-button" type="button" data-pp-modal-close>Cancel</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-close>Run</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

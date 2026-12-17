@@ -1,0 +1,26 @@
+:root {
+  --surface-max-width: none;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] .pp-grid .pp-pane-body {
+  padding: 0;
+  background: var(--pp-surface);
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] .pp-grid .pp-table {
+  width: 100%;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] .pp-drawer .pp-pane-body {
+  background: var(--pp-raised);
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] .pp-stack {
+  display: grid;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}
+
+.pp-app[data-pp-layout="data-grid-ops"] .pp-app-statusbar > span:last-child {
+  margin-left: auto;
+}

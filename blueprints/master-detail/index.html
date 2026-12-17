@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-pp-ready="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Master detail</title>
+  <link rel="stylesheet" href="sdk-tokens.css">
+  <link rel="stylesheet" href="sdk-components.css">
+  <link rel="stylesheet" href="surface.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app" class="pp-app" data-pp-layout="master-detail">
+    <div id="host-banner" class="pp-banner" data-tone="error" role="alert" hidden></div>
+    <header class="pp-app-topbar">
+      <button class="pp-icon-button" type="button" data-pp-toggle="sidebar" aria-expanded="true" aria-label="Toggle list" data-pp-tooltip="Toggle list">☰</button>
+      <span class="pp-app-title">Master detail</span>
+      <div class="pp-app-actions">
+        <button class="pp-button" type="button" data-pp-modal-open="dialog.pp-dialog">New record</button>
+      </div>
+    </header>
+
+    <section class="pp-master pp-pane" aria-label="Records">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">▤</span>
+        <h2 class="pp-pane-title">Records</h2>
+      </div>
+      <div class="pp-pane-body">
+        <div id="master-slot" class="pp-stack"></div>
+      </div>
+    </section>
+
+    <main class="pp-detail pp-pane">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">✎</span>
+        <h1 class="pp-pane-title">Detail</h1>
+        <div class="pp-pane-actions">
+          <button class="pp-button" type="button" data-variant="primary" data-pp-modal-open="dialog.pp-dialog">Save</button>
+        </div>
+      </div>
+      <div class="pp-pane-body">
+        <h3 class="pp-section-header">Overview</h3>
+        <p id="host-status" class="pp-status" role="status"></p>
+        <div id="detail-slot" class="pp-stack"></div>
+      </div>
+    </main>
+
+    <dialog class="pp-dialog" aria-label="New record">
+      <h2>New record</h2>
+      <p>Create a record and open it in the detail pane.</p>
+      <div class="pp-row">
+        <button class="pp-button" type="button" data-pp-modal-close>Cancel</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-close>Create</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

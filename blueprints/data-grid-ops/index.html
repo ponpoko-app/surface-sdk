@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-pp-ready="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data grid ops</title>
+  <link rel="stylesheet" href="sdk-tokens.css">
+  <link rel="stylesheet" href="sdk-components.css">
+  <link rel="stylesheet" href="surface.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app" class="pp-app" data-pp-layout="data-grid-ops">
+    <div id="host-banner" class="pp-banner" data-tone="error" role="alert" hidden></div>
+    <header class="pp-app-topbar">
+      <span class="pp-app-title">Data grid ops</span>
+      <div class="pp-app-actions">
+        <button class="pp-button" type="button" data-pp-toggle="drawer" aria-expanded="false">Details</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-open="dialog.pp-dialog">Bulk action</button>
+      </div>
+    </header>
+
+    <section class="pp-kpi-strip" aria-label="Metrics">
+      <div class="pp-kpi"><span class="pp-kpi-label">Rows</span><span class="pp-kpi-value" id="kpi-rows">0</span></div>
+      <div class="pp-kpi"><span class="pp-kpi-label">Selected</span><span class="pp-kpi-value" id="kpi-selected">0</span></div>
+      <div class="pp-kpi"><span class="pp-kpi-label">Pending</span><span class="pp-kpi-value" id="kpi-pending">0</span></div>
+      <div class="pp-kpi"><span class="pp-kpi-label">Failed</span><span class="pp-kpi-value" id="kpi-failed">0</span></div>
+    </section>
+
+    <main class="pp-grid pp-pane">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">▦</span>
+        <h1 class="pp-pane-title">Records</h1>
+      </div>
+      <div class="pp-pane-body">
+        <p id="host-status" class="pp-status" role="status"></p>
+        <table class="pp-table">
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">State</th><th scope="col">Updated</th></tr>
+          </thead>
+          <tbody id="grid-slot"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <aside class="pp-drawer pp-pane" aria-label="Row details">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">⚙</span>
+        <h2 class="pp-pane-title">Details</h2>
+        <div class="pp-pane-actions">
+          <button class="pp-icon-button" type="button" data-pp-toggle="drawer" aria-label="Close details" data-pp-tooltip="Close details">✕</button>
+        </div>
+      </div>
+      <div class="pp-pane-body">
+        <h3 class="pp-section-header">Selected row</h3>
+        <div id="drawer-slot" class="pp-stack"></div>
+      </div>
+    </aside>
+
+    <footer class="pp-app-statusbar">
+      <span id="status-count">0 rows</span>
+      <span id="status-hint">Ready</span>
+    </footer>
+
+    <dialog class="pp-dialog" aria-label="Bulk action">
+      <h2>Bulk action</h2>
+      <p>Apply this action to every selected row.</p>
+      <div class="pp-row">
+        <button class="pp-button" type="button" data-pp-modal-close>Cancel</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-close>Apply</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

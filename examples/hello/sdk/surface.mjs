@@ -3,7 +3,7 @@ import { CONTRACT, createHostAi, uncertainAiOperation, resolveContextBudget, est
 import { abortable, delay } from "./wait.mjs";
 
 export { resolveContextBudget, estimateInputTokens, compactInputParts };
-export { createTaskController, classifyTaskError } from "./task.mjs";
+export { createTaskController, classifyTaskError, TaskError, TASK_STATES } from "./task.mjs";
 export { mountSurface, createLocalStorageAdapter } from "./mount.mjs";
 export { runHostAi, extractAiText, parseAiJson } from "./ai-helpers.mjs";
 
@@ -43,13 +43,44 @@ export function parentTransport(frame = globalThis.window) {
   };
 }
 
+const PICK_MODES = Object.freeze({
+  folder: Object.freeze({ mode: "open", directory: true }),
+  file: Object.freeze({ mode: "open", directory: false }),
+  save: Object.freeze({ mode: "save", directory: false }),
+});
+
+function pickPayload(options, fallback) {
+  const source = options && typeof options === "object" && !Array.isArray(options) ? options : {};
+  const requested = typeof source.mode === "string" ? source.mode : fallback;
+  let normalized;
+  if (requested === "open") {
+    normalized = {
+      mode: "open",
+      directory: typeof source.directory === "boolean" ? source.directory : fallback === "folder",
+    };
+  } else if (PICK_MODES[requested]) {
+    normalized = PICK_MODES[requested];
+  } else {
+    normalized = PICK_MODES[fallback];
+  }
+  const { mode: _mode, directory: _directory, ...rest } = source;
+  if (
+    (typeof rest.defaultPath !== "string" || !rest.defaultPath.trim()) &&
+    typeof rest.name === "string" &&
+    rest.name.trim()
+  ) {
+    rest.defaultPath = rest.name.trim();
+  }
+  return { ...rest, ...normalized };
+}
+
 const READS = new Set([
   "host.platform.protocol.info", "host.platform.preferences.list", "host.platform.providers.list",
   "host.work.list", "host.work.get", "host.work.events.subscribe", "host.work.events.unsubscribe",
   "host.platform.storage.get",
 ]);
 
-export function createSurfaceClient({ view = new URLSearchParams(globalThis.location?.search ?? "").get("view"), transport, timeoutMs = 65000 } = {}) {
+export function createSurfaceClient({ view = new URLSearchParams(globalThis.location ? globalThis.location.search : "").get("view"), transport, timeoutMs = 65000 } = {}) {
   if (typeof view !== "string" || !view.trim()) throw new HostError("stale_view", "The surface URL has no Host view token.");
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new HostError("invalid_input", "timeoutMs must fit a positive timer duration.");
   transport ??= parentTransport();
@@ -235,8 +266,17 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
     });
   }
 
+  async function pick(kind, options, callOptions) {
+    const result = await call("host.surface", "tool.file", pickPayload(options, kind), callOptions);
+    const path = typeof result?.path === "string" && result.path ? result.path : null;
+    return { path, canceled: path === null };
+  }
+
   return Object.freeze({
     ready, call, ai, workEvents, inferenceEvents,
+    pickFile: (options, callOptions) => pick("file", options, callOptions),
+    pickFolder: (options, callOptions) => pick("folder", options, callOptions),
+    saveFile: (options, callOptions) => pick("save", options, callOptions),
     research: Object.freeze({ search: (input, options) => call("host.platform", "research.search", input, options) }),
     backend: (method, params = {}, options = {}) => backendCall(method, params, options),
     checkCompatibility,

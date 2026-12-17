@@ -8,7 +8,8 @@ import { checkBundleNode, checkBundlePath, checkSurface, readBundleText } from "
 
 const execFileAsync = promisify(execFile);
 const sdkRoot = fileURLToPath(new URL(".", import.meta.url));
-const stylesheets = { tokens: "tokens.css", components: "components.css" };
+const stylesheets = { tokens: "tokens.css", components: "components.css", blueprints: "blueprints.css" };
+const BLUEPRINT_IMPORT = "@import './blueprints.css';";
 
 async function typecheckIfConfigured() {
   const cwd = process.cwd();
@@ -90,7 +91,14 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
     for (const style of new Set(styles)) {
       if (!Object.hasOwn(stylesheets, style)) throw new Error(`Unknown SDK stylesheet: ${style}`);
       const file = stylesheets[style];
-      await cp(join(sdkRoot, "ui", file), join(stage, `sdk-${file}`));
+      if (style === "components") {
+        const componentsCss = await readFile(join(sdkRoot, "ui", file), "utf8");
+        const blueprintsCss = await readFile(join(sdkRoot, "ui", stylesheets.blueprints), "utf8");
+        const stripped = componentsCss.replace(`${BLUEPRINT_IMPORT}\n`, "").replace(BLUEPRINT_IMPORT, "").trimStart();
+        await writeFile(join(stage, `sdk-${file}`), `${stripped.trimEnd()}\n\n${blueprintsCss}`);
+      } else {
+        await cp(join(sdkRoot, "ui", file), join(stage, `sdk-${file}`));
+      }
     }
     await cp(join(sdkRoot, "LICENSE"), join(stage, "ponpoko-sdk-license.txt"), { force: false, errorOnExist: true });
     await bundle([entry], stage, "browser", "main.js");

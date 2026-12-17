@@ -1,0 +1,21 @@
+:root {
+  --surface-max-width: none;
+}
+
+.pp-app[data-pp-layout="command-workspace"] .pp-sidebar .pp-pane-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pp-space-2);
+}
+
+.pp-app[data-pp-layout="command-workspace"] .pp-stage .pp-pane-body {
+  background: var(--pp-canvas);
+  padding: var(--pp-space-4);
+}
+
+.pp-app[data-pp-layout="command-workspace"] .pp-stack {
+  display: grid;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}

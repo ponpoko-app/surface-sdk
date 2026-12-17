@@ -1,0 +1,22 @@
+:root {
+  --surface-max-width: none;
+}
+
+.pp-app[data-pp-layout="focused-utility"] .pp-stage .pp-pane-body {
+  background: var(--pp-canvas);
+  padding: var(--pp-space-4);
+}
+
+.pp-app[data-pp-layout="focused-utility"] .pp-history .pp-pane-body {
+  background: var(--pp-surface);
+}
+
+.pp-app[data-pp-layout="focused-utility"] .pp-actions {
+  justify-content: flex-end;
+}
+
+.pp-app[data-pp-layout="focused-utility"] .pp-stack {
+  display: grid;
+  gap: var(--pp-space-2);
+  min-width: 0;
+}

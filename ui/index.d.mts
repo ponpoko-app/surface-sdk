@@ -63,6 +63,24 @@ export declare function bindCollapsibleSplit(
   options?: CollapsibleSplitOptions,
 ): CollapsibleSplitHandle;
 
+export interface AppLayoutOptions {
+  triggerEl?: HTMLElement | null;
+}
+
+export interface AppLayoutHandle {
+  toggleSidebar(force?: boolean): boolean;
+  toggleInspector(force?: boolean): boolean;
+  toggleDrawer(force?: boolean): boolean;
+  openModal(target?: string | HTMLDialogElement): OpenDialogHandle | null;
+  closeModal(): void;
+  isSidebarCollapsed(): boolean;
+  isInspectorCollapsed(): boolean;
+  isDrawerOpen(): boolean;
+  dispose(): void;
+}
+
+export declare function bindAppLayout(root?: Document | HTMLElement | null, options?: AppLayoutOptions): AppLayoutHandle;
+
 export interface OpenDialogOptions {
   triggerEl?: HTMLElement | null;
 }

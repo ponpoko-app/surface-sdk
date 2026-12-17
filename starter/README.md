@@ -4,7 +4,7 @@ Edit `index.html`, `surface.css`, and `main.ts` (plus cohesive modules) for the 
 `main.ts` calls `mountSurface(setup)` from `@ponpoko-app/surface-sdk`. It wires tooltips, the
 `#host-banner` error surface, `data-pp-ready`, the Host client, theme binding, storage and
 `pagehide` cleanup, and it never short-circuits on `window.parent === window`. `setup` receives
-`{ host, storage, showBanner, clearBanner, signal }`; `host` is `null` when the Host client cannot
+`{ host, storage, layout, showBanner, clearBanner, signal }`; `host` is `null` when the Host client cannot
 be created (`stale_view` / `host_unavailable`) and `storage` then falls back to a local adapter.
 
 - `build.mjs` bundles `main.ts`, copies `surface.css` automatically, and ships SDK `tokens` and `components` stylesheets (`sdk-tokens.css`, `sdk-components.css`). `mountSurface` binds the theme so `--pp-*` roles inherit the active Host palette and typography automatically. Other static files can be listed under `assets` in `build.mjs`.
@@ -29,10 +29,12 @@ Use `host.call(namespace, operation, payload)` for the typed broker,
 from the SDK's `/storage` module (`get`, `set`, `remove`, `getJson`, `setJson`)
 for small values that should follow the Host's backup and restore path. Keep the draft until the write succeeds.
 
-SDK v1.6.0 helpers:
+SDK v1.7.0 helpers:
+- `@ponpoko-app/surface-sdk`: `mountSurface`, `host.pickFolder()`, `host.pickFile()`, `host.saveFile()`, `runHostAi`, `parseAiJson`, `extractAiText`
+- `@ponpoko-app/surface-sdk/ui`: `bindAppLayout`, `openDialog`, `confirmDialog`, `createToastManager`, `escapeHtml`, `errorMessage`
+- `@ponpoko-app/surface-sdk/storage`: `createSurfaceStorage`, `createJsonStore`
 
 - `mountSurface(setup, options?)` — startup, banner, ready state, theme, storage and cleanup.
-- `createJsonStore(storage, key, { fallback, validate? })` — serialized durable JSON (`load`, `save`, `update`, `clear`).
+- `createJsonStore(storage, key, { fallback, validate? })` from `@ponpoko-app/surface-sdk/storage` — serialized durable JSON (`load`, `save`, `update`, `clear`).
 - `runHostAi(hostOrAi, request, { signal, pollMs, onStatus })`, `extractAiText(receipt)`, `parseAiJson(text)` — Host AI polling through `queued`/`running` to a terminal receipt.
-- `escapeHtml`, `errorMessage`, `copyToClipboard`, `createToastManager`, `bindCollapsibleSplit`, `openDialog`, `confirmDialog` from `@ponpoko-app/surface-sdk/ui`.
 - `getSurfaceDataDir`, `scanLocalFolder`, `safeWriteExport` from `@ponpoko-app/surface-sdk/backend` for bounded local folder reads and atomic exports.

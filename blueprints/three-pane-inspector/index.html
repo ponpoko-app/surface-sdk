@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-pp-ready="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three-pane inspector</title>
+  <link rel="stylesheet" href="sdk-tokens.css">
+  <link rel="stylesheet" href="sdk-components.css">
+  <link rel="stylesheet" href="surface.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app" class="pp-app" data-pp-layout="three-pane-inspector">
+    <div id="host-banner" class="pp-banner" data-tone="error" role="alert" hidden></div>
+    <header class="pp-app-topbar">
+      <button class="pp-icon-button" type="button" data-pp-toggle="sidebar" aria-expanded="true" aria-label="Toggle sidebar" data-pp-tooltip="Toggle sidebar">☰</button>
+      <span class="pp-app-title">Three-pane inspector</span>
+      <div class="pp-app-actions">
+        <button class="pp-button" type="button" data-pp-modal-open="dialog.pp-dialog">New item</button>
+        <button class="pp-icon-button" type="button" data-pp-toggle="inspector" aria-expanded="true" aria-label="Toggle inspector" data-pp-tooltip="Toggle inspector">ⓘ</button>
+      </div>
+    </header>
+
+    <nav class="pp-sidebar pp-pane" aria-label="Navigation">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">▤</span>
+        <h2 class="pp-pane-title">Library</h2>
+      </div>
+      <div class="pp-pane-body">
+        <button class="pp-nav-item" type="button" aria-current="page">All items</button>
+        <button class="pp-nav-item" type="button">Recent</button>
+        <button class="pp-nav-item" type="button">Favorites</button>
+        <button class="pp-nav-item" type="button">Archive</button>
+      </div>
+    </nav>
+
+    <main class="pp-main pp-pane">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">✎</span>
+        <h1 class="pp-pane-title">Workspace</h1>
+        <div class="pp-pane-actions">
+          <button class="pp-button" type="button" data-pp-modal-open="dialog.pp-dialog">Add</button>
+        </div>
+      </div>
+      <div class="pp-pane-body">
+        <h3 class="pp-section-header">Content</h3>
+        <p id="host-status" class="pp-status" role="status"></p>
+        <div id="workspace-slot" class="pp-stack"></div>
+      </div>
+    </main>
+
+    <aside class="pp-inspector pp-pane" aria-label="Inspector">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">⚙</span>
+        <h2 class="pp-pane-title">Inspector</h2>
+      </div>
+      <div class="pp-pane-body">
+        <h3 class="pp-section-header">Properties</h3>
+        <div id="inspector-slot" class="pp-stack"></div>
+      </div>
+    </aside>
+
+    <footer class="pp-app-statusbar">
+      <span id="status-count">0 items</span>
+      <span id="status-hint">Ready</span>
+    </footer>
+
+    <dialog class="pp-dialog" aria-label="New item">
+      <h2>New item</h2>
+      <p>Describe the item you want to create.</p>
+      <div class="pp-row">
+        <button class="pp-button" type="button" data-pp-modal-close>Cancel</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-close>Create</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

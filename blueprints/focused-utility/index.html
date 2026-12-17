@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-pp-ready="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focused utility</title>
+  <link rel="stylesheet" href="sdk-tokens.css">
+  <link rel="stylesheet" href="sdk-components.css">
+  <link rel="stylesheet" href="surface.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app" class="pp-app" data-pp-layout="focused-utility" data-pp-drawer-open="false">
+    <div id="host-banner" class="pp-banner" data-tone="error" role="alert" hidden></div>
+    <header class="pp-app-topbar">
+      <span class="pp-app-title">Focused utility</span>
+      <div class="pp-app-actions">
+        <button class="pp-button" type="button" data-pp-toggle="drawer" aria-expanded="false">History</button>
+      </div>
+    </header>
+
+    <main class="pp-stage pp-pane">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">✎</span>
+        <h1 class="pp-pane-title">Work stage</h1>
+      </div>
+      <div class="pp-pane-body">
+        <h3 class="pp-section-header">Input</h3>
+        <p id="host-status" class="pp-status" role="status"></p>
+        <div id="stage-slot" class="pp-stack"></div>
+      </div>
+    </main>
+
+    <aside class="pp-history pp-pane" aria-label="History">
+      <div class="pp-pane-header">
+        <span class="pp-pane-icon" aria-hidden="true">◷</span>
+        <h2 class="pp-pane-title">History</h2>
+        <div class="pp-pane-actions">
+          <button class="pp-icon-button" type="button" data-pp-toggle="drawer" aria-label="Close history" data-pp-tooltip="Close history">✕</button>
+        </div>
+      </div>
+      <div class="pp-pane-body">
+        <div id="history-slot" class="pp-stack"></div>
+      </div>
+    </aside>
+
+    <footer class="pp-actions">
+      <button class="pp-button" type="button" data-pp-modal-open="dialog.pp-dialog">Options</button>
+      <button class="pp-button" type="button" data-variant="primary" data-pp-modal-open="dialog.pp-dialog">Run</button>
+    </footer>
+
+    <dialog class="pp-dialog" aria-label="Options">
+      <h2>Options</h2>
+      <p>Adjust how this utility runs.</p>
+      <div class="pp-row">
+        <button class="pp-button" type="button" data-pp-modal-close>Cancel</button>
+        <button class="pp-button" type="button" data-variant="primary" data-pp-modal-close>Save</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

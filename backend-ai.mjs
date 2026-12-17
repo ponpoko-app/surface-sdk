@@ -86,7 +86,7 @@ export async function runBackendAi(ai, request, options = {}) {
     started = true;
     let receipt = await ai.invoke({ ...request, input }, { signal });
     onStatus?.({ phase: "invoked", receipt });
-    while (receipt?.found !== false && receipt?.status === "running") {
+    while (receipt?.found !== false && (receipt?.status === "running" || receipt?.status === "queued")) {
       check();
       await delay(pollMs, signal ?? IDLE);
       check();

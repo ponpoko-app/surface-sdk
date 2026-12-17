@@ -4,7 +4,12 @@ import { Readable, Writable } from "node:stream";
 import { createBackendServer } from "../backend-server.mjs";
 import { inspectAiCapability, runBackendAi } from "../backend-ai.mjs";
 import { createJobRunner } from "../backend-jobs.mjs";
-import { createBackendServer as serverFromIndex, runBackendAi as aiFromIndex, inspectAiCapability as inspectFromIndex, createJobRunner as jobsFromIndex } from "../backend.mjs";
+import { createBackendServer as serverFromIndex, runBackendAi as aiFromIndex, inspectAiCapability as inspectFromIndex, createJobRunner as jobsFromIndex, runHostAi as runHostAiFromIndex, parseAiJson as parseAiJsonFromIndex, scanLocalFolder as scanFromIndex, safeWriteExport as writeExportFromIndex, getSurfaceDataDir as dataDirFromIndex } from "../backend.mjs";
+import { extractAiText, parseAiJson, runHostAi } from "../ai-helpers.mjs";
+import { getSurfaceDataDir, safeWriteExport, scanLocalFolder } from "../backend-fs.mjs";
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 function harness(handlers, lines) {
   const messages = [];
@@ -300,4 +305,187 @@ test("createJobRunner validates its arguments", () => {
   assert.throws(() => runner.start("", async () => {}), TypeError);
   assert.throws(() => runner.start("kind", null), TypeError);
   assert.equal(runner.status("nope"), null);
+});
+
+test("runBackendAi keeps polling a queued receipt instead of exiting early", async () => {
+  const ai = fakeAi({
+    statuses: [
+      { found: true, request_id: "req-1", status: "queued" },
+      { found: true, request_id: "req-1", status: "running" },
+      { found: true, request_id: "req-1", status: "completed", result: { output: [] } },
+    ],
+  });
+  const receipt = await runBackendAi(ai, request, { pollMs: 1 });
+  assert.equal(receipt.status, "completed");
+  assert.equal(ai.calls.status.length, 3);
+  assert.deepEqual(ai.calls.stop, []);
+});
+
+test("extractAiText reads parts, text and string outputs", () => {
+  assert.equal(extractAiText({ output: { parts: [{ type: "text", text: "a" }, { type: "image" }, { text: "b" }] } }), "ab");
+  assert.equal(extractAiText({ output: { text: "plain" } }), "plain");
+  assert.equal(extractAiText({ output: "string output" }), "string output");
+  assert.equal(extractAiText({ result: { output: [{ type: "text", text: "nested" }] } }), "nested");
+  assert.equal(extractAiText({}), "");
+  assert.equal(extractAiText(null), "");
+});
+
+test("parseAiJson strips code fences and finds the outermost JSON span", () => {
+  assert.deepEqual(parseAiJson('{"ok":true}'), { ok: true });
+  assert.deepEqual(parseAiJson('```json\n{"ok":true}\n```'), { ok: true });
+  assert.deepEqual(parseAiJson('```\n[1,2,3]\n```'), [1, 2, 3]);
+  assert.deepEqual(parseAiJson('Here you go: {"a":[1,2]} — done.'), { a: [1, 2] });
+  assert.deepEqual(parseAiJson("prefix [1, 2] suffix"), [1, 2]);
+  assert.throws(() => parseAiJson("not json at all"), error => error.code === "ai_parse_error");
+  assert.throws(() => parseAiJson(42), error => error.code === "ai_parse_error");
+  assert.equal(parseAiJsonFromIndex('{"x":1}').x, 1);
+});
+
+function hostAi({ statuses = [], onInvoke } = {}) {
+  const calls = { invoke: [], status: [], stop: [] };
+  const queue = [...statuses];
+  return {
+    calls,
+    async invoke(input, options) {
+      calls.invoke.push({ input, signal: options?.signal });
+      onInvoke?.(input);
+      return { found: true, request_id: input.request_id, status: "queued" };
+    },
+    async status(requestId, options) {
+      calls.status.push({ requestId, signal: options?.signal });
+      return queue.length > 0 ? queue.shift() : { found: true, request_id: requestId, status: "running" };
+    },
+    async stop(requestId) {
+      calls.stop.push(requestId);
+      return { stopping: true };
+    },
+  };
+}
+
+test("runHostAi polls queued -> running -> completed and returns the text", async () => {
+  const ai = hostAi({
+    statuses: [
+      { found: true, request_id: "req-1", status: "queued" },
+      { found: true, request_id: "req-1", status: "running" },
+      { found: true, request_id: "req-1", status: "completed", output: { parts: [{ type: "text", text: "hi" }] } },
+    ],
+  });
+  const phases = [];
+  const { receipt, text } = await runHostAi(ai, request, { pollMs: 1, onStatus: status => phases.push(status.phase) });
+  assert.equal(receipt.status, "completed");
+  assert.equal(text, "hi");
+  assert.equal(ai.calls.invoke.length, 1);
+  assert.equal(ai.calls.status.length, 3);
+  assert.deepEqual(ai.calls.stop, []);
+  assert.deepEqual(phases, ["invoked", "polled", "polled", "polled"]);
+});
+
+test("runHostAi accepts a surface client and throws on failed receipts", async () => {
+  const ai = hostAi({ statuses: [{ found: true, request_id: "req-1", status: "failed", error: { message: "model offline" } }] });
+  await assert.rejects(() => runHostAi({ ai }, request, { pollMs: 1 }), error => {
+    assert.equal(error.code, "ai_failed");
+    assert.match(error.message, /model offline/);
+    return true;
+  });
+  const cancelled = hostAi({ statuses: [{ found: true, request_id: "req-1", status: "cancelled" }] });
+  await assert.rejects(() => runHostAi(cancelled, request, { pollMs: 1 }), { code: "ai_failed" });
+  await assert.rejects(() => runHostAi({}, request), { code: "invalid_input" });
+  await assert.rejects(() => runHostAi(hostAi(), { ...request, request_id: "" }), { code: "invalid_input" });
+  assert.equal(typeof runHostAiFromIndex, "function");
+});
+
+test("runHostAi stops the request on abort and on time-budget expiry", async () => {
+  const ai = hostAi({ statuses: [] });
+  const controller = new AbortController();
+  const pending = runHostAi(ai, request, { pollMs: 5, signal: controller.signal });
+  setTimeout(() => controller.abort(), 15);
+  await assert.rejects(() => pending, { code: "aborted" });
+  assert.deepEqual(ai.calls.stop, ["req-1"]);
+
+  const slow = hostAi({ statuses: [] });
+  await assert.rejects(
+    () => runHostAi(slow, { ...request, budget: { seconds: 0.02 } }, { pollMs: 5 }),
+    { code: "timeout" },
+  );
+  assert.deepEqual(slow.calls.stop, ["req-1"]);
+});
+
+test("getSurfaceDataDir resolves PONPOKO_DATA_DIR and creates the directory", async () => {
+  const scratch = await mkdtemp(join(tmpdir(), "ponpoko-data-dir-"));
+  const previous = process.env.PONPOKO_DATA_DIR;
+  try {
+    const target = join(scratch, "nested", "data");
+    process.env.PONPOKO_DATA_DIR = `  ${target}  `;
+    const resolved = await getSurfaceDataDir(join(scratch, "ignored"));
+    assert.equal(resolved, target);
+    assert.equal((await stat(target)).isDirectory(), true, "the data directory is created");
+    delete process.env.PONPOKO_DATA_DIR;
+    const fallback = await getSurfaceDataDir(join(scratch, "fallback"));
+    assert.equal(fallback, join(scratch, "fallback"));
+    assert.equal(typeof dataDirFromIndex, "function");
+  } finally {
+    if (previous === undefined) delete process.env.PONPOKO_DATA_DIR;
+    else process.env.PONPOKO_DATA_DIR = previous;
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test("scanLocalFolder filters extensions, skips symlinks and rejects invalid folders", async () => {
+  const scratch = await mkdtemp(join(tmpdir(), "ponpoko-scan-"));
+  try {
+    await mkdir(join(scratch, "nested"));
+    await mkdir(join(scratch, ".git"));
+    await writeFile(join(scratch, "a.md"), "# A\n");
+    await writeFile(join(scratch, "b.txt"), "B\n");
+    await writeFile(join(scratch, "nested", "c.md"), "# C\n");
+    await writeFile(join(scratch, ".git", "config"), "ignored\n");
+    await symlink(join(scratch, "a.md"), join(scratch, "link.md")).catch(() => {});
+
+    const flat = await scanLocalFolder(scratch, { extensions: [".MD"] });
+    assert.equal(flat.dir, scratch);
+    assert.deepEqual(flat.files.map(file => file.name), ["a.md"]);
+    assert.equal(flat.files[0].content, "# A\n");
+    assert.equal(flat.files[0].ext, ".md");
+    assert.equal(flat.files[0].relativePath, "a.md");
+    assert.ok(flat.files[0].bytes > 0);
+    assert.ok(flat.files[0].modifiedAt > 0);
+    assert.equal(flat.truncated, false);
+
+    const recursive = await scanLocalFolder(scratch, { extensions: ["md"], recursive: true });
+    assert.deepEqual(recursive.files.map(file => file.relativePath).sort(), ["a.md", "nested/c.md"]);
+    assert.ok(recursive.skipped >= 1, "symlinks and .git entries are skipped");
+
+    const limited = await scanLocalFolder(scratch, { recursive: true, maxFiles: 1 });
+    assert.equal(limited.files.length, 1);
+    assert.equal(limited.truncated, true);
+
+    await assert.rejects(() => scanLocalFolder(join(scratch, "missing")), error => error.code === "invalid_folder");
+    await assert.rejects(() => scanLocalFolder(join(scratch, "a.md")), error => error.code === "invalid_folder");
+    assert.equal(typeof scanFromIndex, "function");
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test("safeWriteExport writes atomically and refuses traversal filenames", async () => {
+  const scratch = await mkdtemp(join(tmpdir(), "ponpoko-export-"));
+  try {
+    const written = await safeWriteExport(scratch, "notes.md", "# Notes\n");
+    assert.equal(written.filename, "notes.md");
+    assert.equal(written.path, join(scratch, "notes.md"));
+    assert.equal(written.bytes, Buffer.byteLength("# Notes\n"));
+    assert.equal(await readFile(written.path, "utf8"), "# Notes\n");
+
+    await assert.rejects(() => safeWriteExport(scratch, "notes.md", "again", { overwrite: false }), error => error.code === "file_exists");
+    const replaced = await safeWriteExport(scratch, "notes.md", "replaced");
+    assert.equal(await readFile(replaced.path, "utf8"), "replaced");
+
+    for (const bad of ["../escape.txt", "sub/dir.txt", "sub\\dir.txt", "nul\u0000.txt", "bell\u0007.txt", "", "  "]) {
+      await assert.rejects(() => safeWriteExport(scratch, bad, "x"), error => error.code === "invalid_filename", bad);
+    }
+    await assert.rejects(() => safeWriteExport(join(scratch, "missing"), "a.txt", "x"), error => error.code === "invalid_folder");
+    assert.equal(typeof writeExportFromIndex, "function");
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 });

@@ -4,6 +4,10 @@ import type { AiEventRow, AiReceipt, AiRequestOptions, HostAi } from "./host-ai.
 import type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
 export { resolveContextBudget, estimateInputTokens, compactInputParts } from "./host-ai.mjs";
 export { createTaskController, classifyTaskError, TaskError, TASK_STATES } from "./task.mjs";
+export { mountSurface, createLocalStorageAdapter } from "./mount.mjs";
+export type { MountSurfaceContext, MountSurfaceHandle, MountSurfaceOptions } from "./mount.d.mts";
+export { runHostAi, extractAiText, parseAiJson } from "./ai-helpers.mjs";
+export type { RunHostAiOptions, RunHostAiResult, RunHostAiStatus } from "./ai-helpers.d.mts";
 export type { TaskController, TaskControllerOptions, TaskErrorKind, TaskFailure, TaskJobOptions, TaskRunContext, TaskSnapshot, TaskState } from "./task.mjs";
 export type { AiContextBudget, AiContextBudgetOptions, AiTokenEstimate, AiTokenEstimateOptions, AiCompactOptions, AiCompactResult } from "./host-ai.mjs";
 export type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";

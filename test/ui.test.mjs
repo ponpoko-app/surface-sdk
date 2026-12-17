@@ -2,7 +2,17 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { initSurfaceTooltips, setTooltip } from "../ui/index.mjs";
+import {
+  bindCollapsibleSplit,
+  confirmDialog,
+  copyToClipboard,
+  createToastManager,
+  errorMessage,
+  escapeHtml,
+  initSurfaceTooltips,
+  openDialog,
+  setTooltip,
+} from "../ui/index.mjs";
 
 const tokens = await readFile(new URL("../ui/tokens.css", import.meta.url), "utf8");
 const components = await readFile(new URL("../ui/components.css", import.meta.url), "utf8");
@@ -319,4 +329,220 @@ test("fallback visibility and cleanup restore state and remove every listener", 
   second();
   await wait(65);
   assert.equal(root.body.children.length, 0, "cleanup cancels a pending hover");
+});
+
+class MockNode {
+  constructor(document, tagName = "div") {
+    this.ownerDocument = document;
+    this.tagName = tagName.toUpperCase();
+    this.attributes = new Map();
+    this.dataset = {};
+    this.style = {};
+    this.children = [];
+    this.listeners = new Map();
+    this.className = "";
+    this.textContent = "";
+    this.hidden = false;
+    this.open = false;
+    this.focused = 0;
+    this.selected = 0;
+  }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  removeAttribute(name) { this.attributes.delete(name); }
+  append(...nodes) { for (const node of nodes) { this.children.push(node); node.parentNode = this; } }
+  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this); }
+  addEventListener(type, listener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type).add(listener);
+  }
+  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); }
+  emit(type, event = {}) {
+    for (const listener of [...(this.listeners.get(type) ?? [])]) listener({ target: this, preventDefault() {}, ...event });
+  }
+  focus() { this.focused += 1; }
+  select() { this.selected += 1; }
+  showModal() { this.open = true; this.modal = true; }
+  close() { this.open = false; this.emit("close"); }
+}
+
+class MockDocument {
+  constructor() {
+    this.listeners = new Map();
+    this.defaultView = {
+      innerWidth: 800,
+      innerHeight: 600,
+      listeners: new Map(),
+      addEventListener(type, listener) {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type).add(listener);
+      },
+      removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); },
+      emit(type, event = {}) {
+        for (const listener of [...(this.listeners.get(type) ?? [])]) listener({ preventDefault() {}, ...event });
+      },
+    };
+    this.body = new MockNode(this, "body");
+    this.documentElement = new MockNode(this, "html");
+  }
+  createElement(tagName) { return new MockNode(this, tagName); }
+}
+
+test("escapeHtml escapes the five HTML-significant characters", () => {
+  assert.equal(escapeHtml(`<a href="x">&'</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
+  assert.equal(escapeHtml("plain"), "plain");
+  assert.equal(escapeHtml(null), "");
+  assert.equal(escapeHtml(undefined), "");
+  assert.equal(escapeHtml(42), "42");
+});
+
+test("errorMessage extracts a clean human string from any error shape", () => {
+  assert.equal(errorMessage(new Error("Disk is full")), "Disk is full");
+  assert.equal(errorMessage({ code: "host_unavailable", message: "Host is gone" }), "Host is gone");
+  assert.equal(errorMessage({ code: "stale_view" }), "stale_view");
+  assert.equal(errorMessage("  trimmed  "), "trimmed");
+  assert.equal(errorMessage(""), "Unexpected error");
+  assert.equal(errorMessage(null), "Unexpected error");
+  assert.equal(errorMessage(undefined, "Fallback text"), "Fallback text");
+  assert.equal(errorMessage({ message: "   " }, "Fallback text"), "Fallback text");
+});
+
+test("copyToClipboard uses the async clipboard and reports failure safely", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { clipboard: { writeText: async (value) => { globalThis.__copied = value; } } },
+    });
+    assert.equal(await copyToClipboard("hello"), true);
+    assert.equal(globalThis.__copied, "hello");
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { clipboard: { writeText: async () => { throw new Error("denied"); } } },
+    });
+    assert.equal(await copyToClipboard("hello"), false, "no document fallback in Node");
+  } finally {
+    delete globalThis.__copied;
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else delete globalThis.navigator;
+  }
+});
+
+test("createToastManager stacks non-blocking toasts, caps visible count, and clears", async () => {
+  const document = new MockDocument();
+  const manager = createToastManager({ document, maxVisible: 2, defaultDurationMs: 0 });
+  try {
+    manager.show("first");
+    manager.show("second", { tone: "error" });
+    const stack = document.body.children[0];
+    assert.equal(stack.className, "pp-toast-stack");
+    assert.equal(stack.children.length, 2);
+    assert.equal(stack.children[1].dataset.tone, "error");
+    manager.show("third");
+    assert.equal(stack.children.length, 2, "maxVisible caps the stack");
+    assert.deepEqual(stack.children.map(child => child.textContent), ["second", "third"]);
+    manager.clear();
+    assert.equal(stack.children.length, 0);
+    manager.show("auto", { durationMs: 10 });
+    assert.equal(stack.children.length, 1);
+    await wait(30);
+    assert.equal(stack.children.length, 0, "toasts expire after their duration");
+    manager.dispose();
+    assert.equal(document.body.children.length, 0, "dispose removes the stack");
+  } finally {
+    manager.dispose();
+  }
+});
+
+test("toast stack CSS keeps toasts out of the pointer path", () => {
+  const stack = declarations(components, ".pp-toast-stack");
+  assert.equal(stack.position, "fixed");
+  assert.equal(stack["pointer-events"], "none");
+  assert.equal(stack["z-index"], "9000");
+  assert.equal(stack["flex-direction"], "column");
+  assert.equal(stack["max-width"], "min(24rem, calc(100vw - 2rem))");
+});
+
+test("bindCollapsibleSplit toggles attributes, hydrates and persists state", async () => {
+  const document = new MockDocument();
+  const split = document.createElement("div");
+  const toggle = document.createElement("button");
+  const records = new Map();
+  const storage = {
+    async getJson(key, fallback) { return records.has(key) ? records.get(key) : fallback; },
+    async setJson(key, value) { records.set(key, value); },
+  };
+  const handle = bindCollapsibleSplit(split, toggle, { storage, storageKey: "sidebar", defaultCollapsed: false });
+  try {
+    assert.equal(split.getAttribute("data-sidebar-collapsed"), "false");
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(handle.isCollapsed(), false);
+    toggle.emit("click");
+    assert.equal(handle.isCollapsed(), true);
+    assert.equal(split.getAttribute("data-sidebar-collapsed"), "true");
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    await wait(0);
+    assert.equal(records.get("sidebar"), true);
+    handle.setCollapsed(false);
+    assert.equal(handle.isCollapsed(), false);
+    await wait(0);
+    assert.equal(records.get("sidebar"), false);
+  } finally {
+    handle.dispose();
+  }
+  toggle.emit("click");
+  assert.equal(handle.isCollapsed(), false, "dispose detaches the toggle listener");
+
+  records.set("sidebar", true);
+  const hydrated = bindCollapsibleSplit(document.createElement("div"), document.createElement("button"), {
+    storage,
+    storageKey: "sidebar",
+  });
+  await wait(0);
+  assert.equal(hydrated.isCollapsed(), true, "stored state hydrates on bind");
+  hydrated.dispose();
+});
+
+test("openDialog opens modally, closes on Escape and backdrop, and restores focus", () => {
+  const document = new MockDocument();
+  const dialog = document.createElement("dialog");
+  const trigger = document.createElement("button");
+  const handle = openDialog(dialog, { triggerEl: trigger });
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.modal, true);
+  document.defaultView.emit("keydown", { key: "Escape" });
+  assert.equal(dialog.open, false);
+  assert.equal(trigger.focused, 1, "focus returns to the trigger");
+  handle.close();
+  assert.equal(trigger.focused, 1, "closing twice is a no-op");
+
+  const second = document.createElement("dialog");
+  const secondTrigger = document.createElement("button");
+  openDialog(second, { triggerEl: secondTrigger });
+  second.emit("click", { target: second });
+  assert.equal(second.open, false, "backdrop clicks close the dialog");
+  assert.equal(secondTrigger.focused, 1);
+});
+
+test("confirmDialog resolves true on confirm and false on cancel", async () => {
+  const document = new MockDocument();
+  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
+  try {
+    Object.defineProperty(globalThis, "document", { configurable: true, value: document });
+    const confirmed = confirmDialog({ title: "Delete?", message: "This cannot be undone.", danger: true });
+    const dialog = document.body.children[0];
+    assert.equal(dialog.className, "pp-dialog");
+    assert.equal(dialog.open, true);
+    const actions = dialog.children[2];
+    actions.children[1].emit("click");
+    assert.equal(await confirmed, true);
+    assert.equal(document.body.children.length, 0, "the dialog is removed after settling");
+
+    const cancelled = confirmDialog({ title: "Delete?", message: "Sure?" });
+    document.body.children[0].children[2].children[0].emit("click");
+    assert.equal(await cancelled, false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "document", original);
+    else delete globalThis.document;
+  }
 });

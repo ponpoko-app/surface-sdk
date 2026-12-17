@@ -10,3 +10,21 @@ export interface SurfaceStorage {
 }
 
 export declare function createSurfaceStorage(host: Pick<SurfaceClient, "call">): SurfaceStorage;
+
+export interface JsonStoreOptions<T> {
+  fallback?: T;
+  validate?: (value: unknown) => boolean;
+}
+
+export interface JsonStore<T> {
+  load(): Promise<T>;
+  save(value: T): Promise<T>;
+  update(updater: (current: T) => T | Promise<T>): Promise<T>;
+  clear(): Promise<void>;
+}
+
+export declare function createJsonStore<T = unknown>(
+  storage: SurfaceStorage,
+  key: string,
+  options?: JsonStoreOptions<T>,
+): JsonStore<T>;

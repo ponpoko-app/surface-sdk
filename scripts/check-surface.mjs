@@ -20,6 +20,42 @@ export function checkBundlePath(value, field) {
 
 export const ICON_MAX_BYTES = 32 * 1024;
 export const ICON_MAX_EDGE = 256;
+export const STANDARD_AI_MODALITIES = new Set(["text", "image", "audio", "video", "file"]);
+const STANDARD_AI_MODALITY_LIST = '["text", "image", "audio", "video", "file"]';
+const SCRIPT_BACKEND = /\.(?:js|mjs|cjs)$/i;
+
+function checkStandardModalities(io, field) {
+  if (!io || typeof io !== "object" || Array.isArray(io)) return;
+  for (const key of ["inputs", "outputs"]) {
+    const values = io[key];
+    if (!Array.isArray(values)) continue;
+    for (const value of values) {
+      if (typeof value !== "string" || !STANDARD_AI_MODALITIES.has(value)) {
+        throw new Error(`${field} uses non-standard AI modality '${value}'; use only ${STANDARD_AI_MODALITY_LIST} in io.inputs and io.outputs`);
+      }
+    }
+  }
+}
+
+async function checkBackendScript(root, program) {
+  const command = program?.command;
+  if (typeof command !== "string" || !SCRIPT_BACKEND.test(command)) return;
+  const path = await checkBundleNode(root, command, "backend.command");
+  const info = await lstat(path);
+  const head = Buffer.alloc(2);
+  const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+  try {
+    const { bytesRead } = await file.read(head, 0, head.length, 0);
+    if (bytesRead < 2 || head.toString("utf8") !== "#!") {
+      throw new Error(`backend script '${command}' is missing a '#!' shebang (for example '#!/usr/bin/env bun') — rebuild with buildSurface({ backends: [...] }) or add '#!/usr/bin/env bun' on line 1`);
+    }
+  } finally {
+    await file.close();
+  }
+  if (process.platform !== "win32" && (info.mode & 0o111) === 0) {
+    throw new Error(`backend script '${command}' is not executable — run 'chmod +x ${command}' or rebuild with buildSurface({ backends: [...] })`);
+  }
+}
 const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const IHDR_TAG = Buffer.from("IHDR");
 const IDAT_TAG = Buffer.from("IDAT");
@@ -195,6 +231,7 @@ export async function checkSurface(directory, { hostHello } = {}) {
   if (!Array.isArray(methods) || methods.length > 64 || new Set(methods).size !== methods.length || methods.some(method => typeof method !== "string" || method.length > 64 || !/^[a-z0-9][a-z0-9_]*(?:\.[a-z0-9][a-z0-9_]*){1,3}$/.test(method))) throw new Error("Invalid backend methods");
   if (methods.length && !manifest.backend) throw new Error("Declared methods require a backend");
   for (const [field, value] of paths) await checkBundleNode(root, value, field);
+  if (manifest.backend) await checkBackendScript(root, manifest.backend);
   await checkEntryAssets(root, manifest.entry);
   let samples = 0;
   if (manifest.requires !== undefined && manifest.requires !== null) {
@@ -204,8 +241,15 @@ export async function checkSurface(directory, { hostHello } = {}) {
       const schema = await bundleJson(root, "ai-contract.json");
       if (!isDeepStrictEqual(schema, SCHEMA)) throw new Error("ai_contract_mismatch: schema differs from this SDK");
       const requests = await bundleJson(root, "ai-requests.json");
+      if (manifest.id !== "example-lantern" && Array.isArray(requests) && requests.some(r => r?.request_id === "example-lantern")) {
+        throw new Error("ai-requests.json still contains template 'example-lantern' request_id; replace it with fixtures for your surface.");
+      }
       if (!Array.isArray(requests) || !requests.length || requests.length > 64) throw new Error("Provide 1 to 64 representative AI requests");
-      for (const request of requests) validateSchema(SCHEMA, SCHEMA.$defs.InferenceRequest, request);
+      for (const [index, request] of requests.entries()) {
+        validateSchema(SCHEMA, SCHEMA.$defs.InferenceRequest, request);
+        try { checkStandardModalities(request?.io, `ai-requests.json[${index}].io`); }
+        catch (error) { throw new Error(`${error.message} (use only ${STANDARD_AI_MODALITY_LIST})`); }
+      }
       samples = requests.length;
     }
   }

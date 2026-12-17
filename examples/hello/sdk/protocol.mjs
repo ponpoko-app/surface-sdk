@@ -16,7 +16,7 @@ export const HOST_WORK = "host.work";
 
 export const HOST_SURFACE = "host.surface";
 
-export const SURFACE_OPERATIONS = ["tool.file", "tool.paste", "backend.call", "backend.cancel"]         ;
+export const SURFACE_OPERATIONS = ["tool.file", "tool.paste", "backend.call", "backend.cancel", "log.write"]         ;
 
 
 

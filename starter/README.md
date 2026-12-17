@@ -1,18 +1,21 @@
 # __NAME__
 
 Edit `index.html`, `surface.css`, and `main.ts` (plus cohesive modules) for the requested workflow.
-Wrap startup in `try/catch`, show recoverable inline errors via `#host-banner`, set `document.documentElement.dataset.ppReady = "true"` after initial mount/hydration, call `host.ready()` when usable, and dispose the client on `pagehide`.
-With no frame, the page opens as a standalone preview.
+`main.ts` calls `mountSurface(setup)` from `@ponpoko-app/surface-sdk`. It wires tooltips, the
+`#host-banner` error surface, `data-pp-ready`, the Host client, theme binding, storage and
+`pagehide` cleanup, and it never short-circuits on `window.parent === window`. `setup` receives
+`{ host, storage, showBanner, clearBanner, signal }`; `host` is `null` when the Host client cannot
+be created (`stale_view` / `host_unavailable`) and `storage` then falls back to a local adapter.
 
-- `build.mjs` bundles `main.ts`, copies `surface.css` automatically, and ships SDK `tokens` and `components` stylesheets (`sdk-tokens.css`, `sdk-components.css`). `main.ts` calls `bindSurfaceTheme(host)` so `--pp-*` roles inherit the active Host palette and typography automatically. Other static files can be listed under `assets` in `build.mjs`.
-- SDK primitives available out of the box: `.pp-shell`, `.pp-topbar`, `.pp-split`, `.pp-grid`, `.pp-stack`, `.pp-row`, `.pp-panel`, `.pp-card`, `.pp-list`, `.pp-list-item`, `.pp-stat`, `.pp-badge`, `.pp-chip`, `.pp-segmented`, `.pp-banner`, `.pp-toast`, `.pp-empty`, `.pp-table`, `dialog.pp-dialog`, `.pp-kbd`, `.pp-progress`, `.pp-skeleton`, `.pp-button`, `.pp-input`, `.pp-icon-button`, `.pp-num`.
+- `build.mjs` bundles `main.ts`, copies `surface.css` automatically, and ships SDK `tokens` and `components` stylesheets (`sdk-tokens.css`, `sdk-components.css`). `mountSurface` binds the theme so `--pp-*` roles inherit the active Host palette and typography automatically. Other static files can be listed under `assets` in `build.mjs`.
+- SDK primitives available out of the box: `.pp-shell`, `.pp-topbar`, `.pp-split`, `.pp-grid`, `.pp-stack`, `.pp-row`, `.pp-panel`, `.pp-card`, `.pp-list`, `.pp-list-item`, `.pp-stat`, `.pp-badge`, `.pp-chip`, `.pp-segmented`, `.pp-banner`, `.pp-toast`, `.pp-toast-stack`, `.pp-empty`, `.pp-table`, `dialog.pp-dialog`, `.pp-kbd`, `.pp-progress`, `.pp-skeleton`, `.pp-button`, `.pp-input`, `.pp-icon-button`, `.pp-num`.
 - Keep the single navigation contribution in `surface.json`. Its icon is a PNG that ships in the bundle: write the file (for example `assets/icon.png`) and point at it with `"icon": "assets/icon.png"`. Leave `icon` out to use the Host's own default mark. An icon is at most 32 KB and 256×256 pixels, and a name, an SVG or a path outside the bundle is refused by both `check` and the Host install. To add Host AI later, declare `requires.ai`, copy the running Host schema from `@host/ai-contract.json` into source and add `ai-requests.json` with safe samples for your workflow.
 - `package.json` already configures `"test": "bun test"`. Write real `*.test.ts` unit tests covering the core state, calculations, persistence, and edge cases.
 - Run `bun install --frozen-lockfile --ignore-scripts` and `bun run build`.
   The SDK tarball under `vendor/` is part of the source. Keep it with `bun.lock`.
   Run `bun add` explicitly when adding dependencies. Local builds use Bun.
 - Run `npx ponpoko-surface check dist` for the offline bundle check.
-- Install `dist/` with `surface_install` and inspect the open surface.
+- Install `dist/` with `install_surface` (or `build_surface(install: true)`) and inspect the open surface.
   Include `dist/ponpoko-sdk-license.txt` when distributing the bundle.
   Keep `node_modules/` and `dist/` out of source control.
 
@@ -25,3 +28,11 @@ Use `host.call(namespace, operation, payload)` for the typed broker,
 `host.workEvents(id, { signal })` for the work cursor. Use `createSurfaceStorage(host)`
 from the SDK's `/storage` module (`get`, `set`, `remove`, `getJson`, `setJson`)
 for small values that should follow the Host's backup and restore path. Keep the draft until the write succeeds.
+
+SDK v1.6.0 helpers:
+
+- `mountSurface(setup, options?)` — startup, banner, ready state, theme, storage and cleanup.
+- `createJsonStore(storage, key, { fallback, validate? })` — serialized durable JSON (`load`, `save`, `update`, `clear`).
+- `runHostAi(hostOrAi, request, { signal, pollMs, onStatus })`, `extractAiText(receipt)`, `parseAiJson(text)` — Host AI polling through `queued`/`running` to a terminal receipt.
+- `escapeHtml`, `errorMessage`, `copyToClipboard`, `createToastManager`, `bindCollapsibleSplit`, `openDialog`, `confirmDialog` from `@ponpoko-app/surface-sdk/ui`.
+- `getSurfaceDataDir`, `scanLocalFolder`, `safeWriteExport` from `@ponpoko-app/surface-sdk/backend` for bounded local folder reads and atomic exports.

@@ -1,6 +1,253 @@
 export const PONPOKO_LOADING_SRC = "/__ponpoko/ponpoko-loading.svg";
 export const PONPOKO_LOGO_SRC = "/__ponpoko/ponpoko-logo.svg";
 
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => {
+    switch (character) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      default: return "&#39;";
+    }
+  });
+}
+
+export function errorMessage(error, fallback = "Unexpected error") {
+  if (typeof error === "string") return error.trim() || fallback;
+  if (error && typeof error === "object") {
+    const message = typeof error.message === "string" ? error.message.trim() : "";
+    if (message) return message;
+    const code = typeof error.code === "string" ? error.code.trim() : "";
+    if (code) return code;
+  }
+  return fallback;
+}
+
+export async function copyToClipboard(text) {
+  const value = String(text ?? "");
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* fall through to the textarea fallback */ }
+  try {
+    if (typeof document === "undefined" || typeof document.createElement !== "function") return false;
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    const mount = document.body ?? document.documentElement;
+    if (!mount?.append) return false;
+    mount.append(area);
+    area.select?.();
+    const copied = typeof document.execCommand === "function" ? document.execCommand("copy") === true : false;
+    area.remove?.();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+export function createToastManager(options = {}) {
+  const maxVisible = Number.isFinite(options.maxVisible) && options.maxVisible > 0 ? Math.floor(options.maxVisible) : 3;
+  const defaultDurationMs = Number.isFinite(options.defaultDurationMs) && options.defaultDurationMs >= 0 ? options.defaultDurationMs : 3200;
+  const doc = options.document ?? (typeof document === "undefined" ? null : document);
+  let root = options.root ?? null;
+  const toasts = new Set();
+
+  function ensureRoot() {
+    if (root) return root;
+    if (!doc || typeof doc.createElement !== "function") return null;
+    root = doc.createElement("div");
+    root.className = "pp-toast-stack";
+    root.setAttribute("role", "status");
+    root.setAttribute("aria-live", "polite");
+    const mount = doc.body ?? doc.documentElement;
+    if (!mount?.append) return null;
+    mount.append(root);
+    return root;
+  }
+
+  function dismiss(entry) {
+    if (!toasts.has(entry)) return;
+    toasts.delete(entry);
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.element?.remove?.();
+  }
+
+  function show(message, showOptions = {}) {
+    const container = ensureRoot();
+    if (!container || typeof doc?.createElement !== "function") return () => {};
+    const element = doc.createElement("div");
+    element.className = "pp-toast";
+    const tone = typeof showOptions.tone === "string" ? showOptions.tone : "info";
+    element.dataset.tone = tone;
+    element.textContent = String(message ?? "");
+    container.append(element);
+    const durationMs = Number.isFinite(showOptions.durationMs) ? showOptions.durationMs : defaultDurationMs;
+    const entry = { element, timer: null };
+    toasts.add(entry);
+    while (toasts.size > maxVisible) dismiss(toasts.values().next().value);
+    if (durationMs > 0) entry.timer = setTimeout(() => dismiss(entry), durationMs);
+    return () => dismiss(entry);
+  }
+
+  function clear() {
+    for (const entry of [...toasts]) dismiss(entry);
+  }
+
+  function dispose() {
+    clear();
+    root?.remove?.();
+    root = null;
+  }
+
+  return { show, clear, dispose };
+}
+
+export function bindCollapsibleSplit(splitEl, toggleBtn, options = {}) {
+  const { storage, storageKey, defaultCollapsed = false } = options;
+  let collapsed = defaultCollapsed === true;
+
+  function apply() {
+    splitEl?.setAttribute?.("data-sidebar-collapsed", collapsed ? "true" : "false");
+    toggleBtn?.setAttribute?.("aria-expanded", collapsed ? "false" : "true");
+  }
+
+  async function hydrate() {
+    if (!storage || !storageKey) return;
+    try {
+      const stored = await storage.getJson(storageKey, null);
+      if (typeof stored === "boolean") { collapsed = stored; apply(); }
+    } catch { /* keep the default when storage is unavailable */ }
+  }
+
+  function persist() {
+    if (!storage || !storageKey) return;
+    try { void Promise.resolve(storage.setJson(storageKey, collapsed)).catch(() => {}); } catch { /* ignore */ }
+  }
+
+  function setCollapsed(value) {
+    collapsed = value === true;
+    apply();
+    persist();
+  }
+
+  function onClick() { setCollapsed(!collapsed); }
+
+  apply();
+  toggleBtn?.addEventListener?.("click", onClick);
+  void hydrate();
+
+  return {
+    setCollapsed,
+    isCollapsed: () => collapsed,
+    dispose() {
+      toggleBtn?.removeEventListener?.("click", onClick);
+    },
+  };
+}
+
+export function openDialog(dialogEl, options = {}) {
+  const { triggerEl } = options;
+  const doc = dialogEl?.ownerDocument ?? (typeof document === "undefined" ? null : document);
+  const view = doc?.defaultView ?? (typeof window === "undefined" ? null : window);
+  let closed = false;
+
+  function onBackdrop(event) {
+    if (event.target === dialogEl) close();
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape") { event.preventDefault?.(); close(); }
+  }
+
+  function close() {
+    if (closed) return;
+    closed = true;
+    dialogEl?.removeEventListener?.("click", onBackdrop);
+    dialogEl?.removeEventListener?.("close", onNativeClose);
+    view?.removeEventListener?.("keydown", onKeyDown);
+    if (typeof dialogEl?.close === "function") {
+      try { dialogEl.close(); } catch { dialogEl.open = false; }
+    } else if (dialogEl) {
+      dialogEl.open = false;
+      dialogEl.removeAttribute?.("open");
+    }
+    triggerEl?.focus?.();
+  }
+
+  function onNativeClose() {
+    close();
+  }
+
+  if (typeof dialogEl?.showModal === "function") {
+    try { dialogEl.showModal(); } catch { dialogEl.open = true; dialogEl.setAttribute?.("open", ""); }
+  } else if (dialogEl) {
+    dialogEl.open = true;
+    dialogEl.setAttribute?.("open", "");
+  }
+  dialogEl?.addEventListener?.("click", onBackdrop);
+  dialogEl?.addEventListener?.("close", onNativeClose);
+  view?.addEventListener?.("keydown", onKeyDown);
+  return { close };
+}
+
+export function confirmDialog(options = {}) {
+  const { title = "Confirm", message = "", confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false } = options;
+  const doc = typeof document === "undefined" ? null : document;
+  if (!doc || typeof doc.createElement !== "function") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const dialog = doc.createElement("dialog");
+    dialog.className = "pp-dialog";
+    const heading = doc.createElement("h2");
+    heading.textContent = String(title);
+    const body = doc.createElement("p");
+    body.textContent = String(message);
+    const actions = doc.createElement("div");
+    actions.className = "pp-row";
+    const cancel = doc.createElement("button");
+    cancel.className = "pp-button";
+    cancel.textContent = String(cancelLabel);
+    const confirm = doc.createElement("button");
+    confirm.className = "pp-button";
+    confirm.dataset.variant = danger ? "danger" : "primary";
+    confirm.textContent = String(confirmLabel);
+    actions.append(cancel, confirm);
+    dialog.append(heading, body, actions);
+    const mount = doc.body ?? doc.documentElement;
+    if (!mount?.append) { resolve(false); return; }
+    mount.append(dialog);
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      cancel.removeEventListener?.("click", onCancel);
+      confirm.removeEventListener?.("click", onConfirm);
+      dialog.removeEventListener?.("close", onClose);
+      if (typeof dialog.close === "function") { try { dialog.close(); } catch { /* already closed */ } }
+      dialog.remove?.();
+      resolve(value);
+    };
+    function onCancel() { finish(false); }
+    function onConfirm() { finish(true); }
+    function onClose() { finish(false); }
+    cancel.addEventListener?.("click", onCancel);
+    confirm.addEventListener?.("click", onConfirm);
+    dialog.addEventListener?.("close", onClose);
+    if (typeof dialog.showModal === "function") {
+      try { dialog.showModal(); } catch { dialog.open = true; dialog.setAttribute?.("open", ""); }
+    } else {
+      dialog.open = true;
+      dialog.setAttribute?.("open", "");
+    }
+    confirm.focus?.();
+  });
+}
+
 let tooltipIdSeq = 0;
 
 export function setTooltip(element, text) {

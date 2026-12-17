@@ -11,8 +11,11 @@ its working builder and manifest.
 
 Use the typed `createSurfaceClient()` from `@ponpoko-app/surface-sdk` and
 send `ready()` after the screen initializes. Dispose on page close. Design the
-HTML and CSS for the person's workflow. **Always inherit colors from the Host
-palette** via `bindSurfaceTheme()` and semantic `--pp-*` / `--pp-host-*` CSS
+HTML and CSS for the person's workflow. Keep `.pp-topbar` in normal flow: never
+give it `position: fixed` / `position: absolute` or a fixed `height` that can
+overflow onto `.pp-split`; let `.pp-shell`'s grid rows size the bar and content.
+**Always inherit colors from the Host palette** via `bindSurfaceTheme()` and
+semantic `--pp-*` / `--pp-host-*` CSS
 variables (never hardcode light-only or dark-only hex backgrounds, text colors,
 inputs, or badges — derive semantic tints with `color-mix(in srgb, ...)` so dark
 and light Host palettes never clash or produce unreadable text; if reading raw

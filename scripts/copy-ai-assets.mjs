@@ -19,6 +19,16 @@ for (const file of files) {
 }
 await mkdir(root, { recursive: true });
 for (const [path, body] of writes) await writeFile(path, body);
-try { await writeFile(resolve(root, "ai-requests.json"), `${JSON.stringify([SCHEMA.examples[0].input], null, 2)}\n`, { flag: "wx" }); }
+const sample = structuredClone(SCHEMA.examples[0].input);
+const manifestText = await readFile(resolve(root, "surface.json"), "utf8").catch(() => null);
+if (manifestText) {
+  try {
+    const id = JSON.parse(manifestText)?.id;
+    if (typeof id === "string" && id.trim() && sample.request_id === "example-lantern") {
+      sample.request_id = `${id.trim()}-ai-1`;
+    }
+  } catch {}
+}
+try { await writeFile(resolve(root, "ai-requests.json"), `${JSON.stringify([sample], null, 2)}\n`, { flag: "wx" }); }
 catch (error) { if (error.code !== "EEXIST") throw error; }
 console.log("AI assets copied; existing request fixtures were preserved. Declare requires.ai and replace the starter request with your workflow's safe examples.");

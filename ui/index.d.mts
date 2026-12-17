@@ -20,3 +20,65 @@ export declare function setButtonBusy(button: HTMLButtonElement, busy: boolean, 
 export declare function ponpokoLoaderSrc(): string;
 export declare function createPonpokoLoader(options?: PonpokoLoaderOptions): HTMLElement;
 export declare function ponpokoLoaderHtml(options?: PonpokoLoaderOptions): string;
+
+export declare function escapeHtml(value: unknown): string;
+export declare function errorMessage(error: unknown, fallback?: string): string;
+export declare function copyToClipboard(text: string): Promise<boolean>;
+
+export interface ToastManagerOptions {
+  root?: HTMLElement | null;
+  document?: Document;
+  maxVisible?: number;
+  defaultDurationMs?: number;
+}
+
+export interface ToastShowOptions {
+  tone?: "info" | "success" | "error" | "attention";
+  durationMs?: number;
+}
+
+export interface ToastManager {
+  show(message: string, options?: ToastShowOptions): () => void;
+  clear(): void;
+  dispose(): void;
+}
+
+export declare function createToastManager(options?: ToastManagerOptions): ToastManager;
+
+export interface CollapsibleSplitOptions {
+  storage?: { getJson<T>(key: string, fallback: T): Promise<T>; setJson(key: string, value: unknown): Promise<void> };
+  storageKey?: string;
+  defaultCollapsed?: boolean;
+}
+
+export interface CollapsibleSplitHandle {
+  setCollapsed(value: boolean): void;
+  isCollapsed(): boolean;
+  dispose(): void;
+}
+
+export declare function bindCollapsibleSplit(
+  splitEl: HTMLElement,
+  toggleBtn: HTMLElement,
+  options?: CollapsibleSplitOptions,
+): CollapsibleSplitHandle;
+
+export interface OpenDialogOptions {
+  triggerEl?: HTMLElement | null;
+}
+
+export interface OpenDialogHandle {
+  close(): void;
+}
+
+export declare function openDialog(dialogEl: HTMLDialogElement, options?: OpenDialogOptions): OpenDialogHandle;
+
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+}
+
+export declare function confirmDialog(options: ConfirmDialogOptions): Promise<boolean>;

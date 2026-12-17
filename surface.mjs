@@ -4,6 +4,8 @@ import { abortable, delay } from "./wait.mjs";
 
 export { resolveContextBudget, estimateInputTokens, compactInputParts };
 export { createTaskController, classifyTaskError } from "./task.mjs";
+export { mountSurface, createLocalStorageAdapter } from "./mount.mjs";
+export { runHostAi, extractAiText, parseAiJson } from "./ai-helpers.mjs";
 
 export const BACKEND_EVENT_TYPES = Object.freeze(["backend.notification", "backend.restarted", "backend.stopped", "backend.dead"]);
 const BACKEND_EVENTS = new Set(BACKEND_EVENT_TYPES);

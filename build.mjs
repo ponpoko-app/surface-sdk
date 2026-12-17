@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { execFile } from "node:child_process";
-import { access, chmod, copyFile, cp, lstat, mkdir, mkdtemp, rename, rm, stat, writeFile } from "node:fs/promises";
+import { access, chmod, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -25,8 +25,50 @@ async function typecheckIfConfigured() {
   }
 }
 
+async function checkSourceMonoliths() {
+  const cwd = process.cwd();
+  const countLines = async (file) => {
+    const text = await readBundleText(cwd, file, 2 * 1024 * 1024);
+    const trimmed = text.replace(/\r?\n$/, "");
+    return trimmed.length === 0 ? 0 : trimmed.split(/\r?\n/).length;
+  };
+  for (const entryCandidate of ["main.ts", "src/main.ts"]) {
+    const info = await stat(join(cwd, entryCandidate)).catch(() => null);
+    if (info?.isFile()) {
+      const lines = await countLines(entryCandidate);
+      if (lines > 450) {
+        throw new Error(`${entryCandidate} has ${lines} lines (limit 450): keep ${entryCandidate} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
+      }
+    }
+  }
+  const cssInfo = await stat(join(cwd, "surface.css")).catch(() => null);
+  if (cssInfo?.isFile()) {
+    const lines = await countLines("surface.css");
+    if (lines > 800) {
+      throw new Error(`surface.css has ${lines} lines (hard cap 800): reuse the SDK .pp-* classes and --pp-* tokens instead of duplicating base CSS.`);
+    }
+  }
+  const srcInfo = await stat(join(cwd, "src")).catch(() => null);
+  if (srcInfo?.isDirectory()) {
+    const walk = async (dir, relBase) => {
+      for (const ent of await readdir(dir, { withFileTypes: true })) {
+        const rel = `${relBase}/${ent.name}`;
+        if (ent.isDirectory()) await walk(join(dir, ent.name), rel);
+        else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".test.ts") && rel !== "src/main.ts") {
+          const lines = await countLines(rel);
+          if (lines > 600) {
+            throw new Error(`${rel} has ${lines} lines (limit 600): split cohesive helpers/views into smaller modules.`);
+          }
+        }
+      }
+    };
+    await walk(join(cwd, "src"), "src");
+  }
+}
+
 export async function buildSurface({ entry = "main.ts", assets = [], backends = [], executables = {}, styles = ["tokens", "components"] } = {}) {
   await typecheckIfConfigured();
+  await checkSourceMonoliths();
   const manifestText = await readBundleText(process.cwd(), "surface.json", 256 * 1024);
   const manifest = JSON.parse(manifestText);
   if (manifest.requires?.ai != null) assets = [...assets, "ai-contract.json", "ai-requests.json"];
@@ -52,7 +94,10 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
     }
     await cp(join(sdkRoot, "LICENSE"), join(stage, "ponpoko-sdk-license.txt"), { force: false, errorOnExist: true });
     await bundle([entry], stage, "browser", "main.js");
-    if (backends.length) await bundle(backends, stage, "bun", "[name].js");
+    if (backends.length) {
+      const outputs = await bundle(backends, stage, "bun", "[name].js");
+      await ensureBunShebang(outputs, stage);
+    }
     for (const [kind, source] of Object.entries(executables)) {
       if (kind !== "backend" && kind !== "cli") throw new Error(`Unknown executable: ${kind}`);
       if (source === undefined) continue;
@@ -117,5 +162,27 @@ async function bundle(entrypoints, outdir, target, naming) {
   if (!result.success) {
     const details = result.logs.map(log => log?.message || String(log)).filter(Boolean).join("\n");
     throw new AggregateError(result.logs, details ? `Surface build failed:\n${details}` : "Surface build failed");
+  }
+  return result.outputs ?? [];
+}
+
+async function ensureBunShebang(outputs, stage) {
+  const candidates = new Set();
+  for (const output of outputs) {
+    const path = typeof output === "string" ? output : output?.path;
+    if (typeof path === "string" && path) candidates.add(path);
+  }
+  if (!candidates.size) {
+    for (const entry of await readdir(stage)) {
+      if (/\.(?:js|mjs)$/i.test(entry)) candidates.add(join(stage, entry));
+    }
+  }
+  for (const outFile of candidates) {
+    if (!/\.(?:js|mjs)$/i.test(outFile)) continue;
+    const info = await lstat(outFile).catch(() => null);
+    if (!info?.isFile()) continue;
+    const text = await readFile(outFile, "utf8");
+    if (!text.startsWith("#!")) await writeFile(outFile, `#!/usr/bin/env bun\n${text}`);
+    if (process.platform !== "win32") await chmod(outFile, 0o755);
   }
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSurfaceClient } from "../surface.mjs";
-import { createSurfaceStorage } from "../storage.mjs";
+import { createJsonStore, createSurfaceStorage } from "../storage.mjs";
 import { createMockHost } from "../testing.mjs";
 
 test("storage deals in strings and waits for the Host to confirm writes", async () => {
@@ -65,4 +65,69 @@ test("getJson and setJson handle fallbacks, Thai text, invalid JSON, non-seriali
     await assert.rejects(storage.getJson("todos", [], { signal: controller.signal }), { code: "aborted" });
     await assert.rejects(storage.setJson("todos", sample, { signal: controller.signal }), { code: "aborted" });
   } finally { host.dispose(); }
+});
+
+function memoryStorage(initial = {}) {
+  const records = new Map(Object.entries(initial));
+  const writes = [];
+  return {
+    records,
+    writes,
+    async get(key) { return records.has(key) ? records.get(key) : null; },
+    async set(key, value) { records.set(key, value); },
+    async remove(key) { records.delete(key); },
+    async getJson(key, fallback = null) {
+      if (!records.has(key)) return fallback;
+      return JSON.parse(records.get(key));
+    },
+    async setJson(key, value) {
+      writes.push(key);
+      records.set(key, JSON.stringify(value));
+    },
+  };
+}
+
+test("createJsonStore loads the fallback, saves, updates and clears", async () => {
+  const storage = memoryStorage();
+  const store = createJsonStore(storage, "notes", { fallback: { items: [] } });
+  assert.deepEqual(await store.load(), { items: [] });
+  await store.save({ items: ["a"] });
+  assert.deepEqual(await store.load(), { items: ["a"] });
+  const updated = await store.update(current => ({ items: [...current.items, "b"] }));
+  assert.deepEqual(updated, { items: ["a", "b"] });
+  assert.deepEqual(await store.load(), { items: ["a", "b"] });
+  await store.clear();
+  assert.deepEqual(await store.load(), { items: [] });
+});
+
+test("createJsonStore serializes rapid updates so inline edits never race", async () => {
+  const storage = memoryStorage();
+  const store = createJsonStore(storage, "counter", { fallback: { value: 0 } });
+  await store.save({ value: 0 });
+  const results = await Promise.all(
+    Array.from({ length: 10 }, () => store.update(current => ({ value: current.value + 1 }))),
+  );
+  assert.deepEqual(results.map(result => result.value), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(await store.load(), { value: 10 });
+});
+
+test("createJsonStore deep clones values and rejects invalid stored data", async () => {
+  const storage = memoryStorage();
+  const store = createJsonStore(storage, "shape", {
+    fallback: { list: [] },
+    validate: value => Array.isArray(value?.list),
+  });
+  const saved = await store.save({ list: ["one"] });
+  saved.list.push("mutated");
+  assert.deepEqual(await store.load(), { list: ["one"] }, "returned values are clones");
+
+  await storage.setJson("shape", { list: "not-an-array" });
+  assert.deepEqual(await store.load(), { list: [] }, "invalid stored data falls back");
+
+  const fallback = { list: [] };
+  const shared = createJsonStore(storage, "missing", { fallback });
+  const loaded = await shared.load();
+  loaded.list.push("mutated");
+  assert.deepEqual(fallback, { list: [] }, "the fallback is never mutated");
+  await assert.rejects(shared.update("not-a-function"), TypeError);
 });

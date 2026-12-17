@@ -33,7 +33,8 @@
       "tool.file",
       "tool.paste",
       "backend.call",
-      "backend.cancel"
+      "backend.cancel",
+      "log.write"
     ]
   },
   "errors": [

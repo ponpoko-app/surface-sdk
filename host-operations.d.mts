@@ -42,5 +42,6 @@ export interface HostOperations {
     "tool.paste": [undefined, PasteAnswer];
     "backend.call": [{ method: string; params?: unknown; timeout_ms?: number; idle_timeout_ms?: number }, unknown];
     "backend.cancel": [{ request_id: string }, { cancelled: boolean }];
+    "log.write": [{ level?: "debug" | "info" | "warn" | "error"; message: string; detail?: unknown }, { ok: boolean }];
   }>;
 }

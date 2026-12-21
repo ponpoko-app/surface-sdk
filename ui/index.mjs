@@ -158,7 +158,12 @@ export function openDialog(dialogEl, options = {}) {
   let closed = false;
 
   function onBackdrop(event) {
-    if (event.target === dialogEl) close();
+    if (
+      event.target === dialogEl ||
+      Boolean(event.target?.closest?.("[data-pp-modal-close], [data-dialog-close]"))
+    ) {
+      close();
+    }
   }
 
   function onKeyDown(event) {
@@ -440,11 +445,37 @@ export function bindAppLayout(root, options = {}) {
   const scope = root ?? doc;
   const app = scope?.matches?.(".pp-app") ? scope : (scope?.querySelector?.(".pp-app") ?? null);
   const cleanups = [];
+  const narrowMedia = typeof view?.matchMedia === "function" ? view.matchMedia("(max-width: 1040px)") : null;
+  let isNarrow = narrowMedia?.matches === true;
   const state = {
     sidebar: app?.dataset?.ppSidebarCollapsed === "true",
     inspector: app?.dataset?.ppInspectorCollapsed === "true",
     drawer: app?.dataset?.ppDrawerOpen === "true",
   };
+  const desktop = { sidebar: state.sidebar, inspector: state.inspector };
+  if (isNarrow) {
+    state.sidebar = true;
+    state.inspector = true;
+  }
+  let scrimEl = null;
+
+  function syncScrim() {
+    if (!app || typeof doc?.createElement !== "function") return;
+    const showScrim = isNarrow && (!state.sidebar || !state.inspector);
+    if (showScrim && !scrimEl) {
+      scrimEl = doc.createElement("div");
+      scrimEl.className = "pp-drawer-scrim";
+      scrimEl.addEventListener?.("click", () => {
+        state.sidebar = true;
+        state.inspector = true;
+        apply();
+      });
+      app.append?.(scrimEl);
+    } else if (!showScrim && scrimEl) {
+      scrimEl.remove?.();
+      scrimEl = null;
+    }
+  }
 
   function apply() {
     if (!app?.dataset) return;
@@ -460,16 +491,21 @@ export function bindAppLayout(root, options = {}) {
     for (const button of scope?.querySelectorAll?.("[data-pp-toggle='drawer']") ?? []) {
       button.setAttribute("aria-expanded", state.drawer ? "true" : "false");
     }
+    syncScrim();
   }
 
   function toggleSidebar(force) {
     state.sidebar = typeof force === "boolean" ? force : !state.sidebar;
+    if (isNarrow && !state.sidebar) state.inspector = true;
+    if (!isNarrow) desktop.sidebar = state.sidebar;
     apply();
     return state.sidebar;
   }
 
   function toggleInspector(force) {
     state.inspector = typeof force === "boolean" ? force : !state.inspector;
+    if (isNarrow && !state.inspector) state.sidebar = true;
+    if (!isNarrow) desktop.inspector = state.inspector;
     apply();
     return state.inspector;
   }
@@ -537,8 +573,38 @@ export function bindAppLayout(root, options = {}) {
     cleanups.push(() => view?.removeEventListener?.("keydown", onKeyDown));
   }
 
+  if (narrowMedia) {
+    const onMediaChange = (event) => {
+      const nextNarrow = Boolean(event?.matches);
+      if (nextNarrow === isNarrow) return;
+      if (nextNarrow) {
+        desktop.sidebar = state.sidebar;
+        desktop.inspector = state.inspector;
+        isNarrow = true;
+        state.sidebar = true;
+        state.inspector = true;
+      } else {
+        isNarrow = false;
+        state.sidebar = desktop.sidebar;
+        state.inspector = desktop.inspector;
+      }
+      apply();
+    };
+    if (typeof narrowMedia.addEventListener === "function") {
+      narrowMedia.addEventListener("change", onMediaChange);
+      cleanups.push(() => narrowMedia.removeEventListener("change", onMediaChange));
+    } else if (typeof narrowMedia.addListener === "function") {
+      narrowMedia.addListener(onMediaChange);
+      cleanups.push(() => narrowMedia.removeListener(onMediaChange));
+    }
+  }
+
   const cleanupTooltips = initSurfaceTooltips({ root: doc ?? undefined });
   cleanups.push(cleanupTooltips);
+  cleanups.push(() => {
+    scrimEl?.remove?.();
+    scrimEl = null;
+  });
 
   apply();
 
@@ -559,6 +625,8 @@ export function bindAppLayout(root, options = {}) {
     },
   };
 }
+
+export const initAppShell = bindAppLayout;
 
 export function setFieldError(input, message, error) {
   if (!input.id || !message.id) throw new TypeError("The input and its error message need unique IDs.");

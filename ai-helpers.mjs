@@ -101,3 +101,29 @@ export async function runHostAi(hostOrAi, request, options = {}) {
     throw error;
   }
 }
+
+/**
+ * Builds Host AI `parts` from a user prompt and attachments, degrading image
+ * attachments cleanly to a text note when `supportsImage` is false.
+ */
+export function buildAiInputWithAttachments({ text = "", attachments = [], supportsImage = false } = {}) {
+  const parts = [];
+  const omittedImages = [];
+  const trimmed = String(text ?? "").trim();
+  if (trimmed) parts.push({ type: "text", text: trimmed });
+  for (const att of Array.isArray(attachments) ? attachments : []) {
+    if (!att || typeof att !== "object") continue;
+    if (att.kind === "text" && typeof att.text === "string") {
+      parts.push({ type: "text", text: `--- File: ${att.name ?? "attachment"} ---\n${att.text}` });
+    } else if (att.kind === "image" && typeof att.dataBase64 === "string") {
+      if (supportsImage) {
+        parts.push({ type: "image", mime: att.mime || "image/png", data_base64: att.dataBase64 });
+      } else {
+        const name = att.name ?? "image";
+        omittedImages.push(name);
+        parts.push({ type: "text", text: `[Attached image "${name}" omitted: active AI model is text-only]` });
+      }
+    }
+  }
+  return { parts, omittedImages };
+}

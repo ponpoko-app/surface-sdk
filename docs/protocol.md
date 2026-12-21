@@ -65,3 +65,10 @@ provider-neutral `options`, and a required per-invocation `budget`. A request id
 survives ambiguous outcomes. `validate` is side-effect-free for model inference;
 it does not establish that a paid invocation succeeded. A surface backend uses
 the generated loopback adapter, which negotiates the digest before invocation.
+
+## AI Input & File Attachment Standard (SDK 1.8.0+)
+
+Surfaces that accept user files alongside AI prompts should use:
+1. Frontend: `const { path, canceled } = await host.pickFile()` (never a raw filesystem path `<input>`), displaying selected files with `.pp-attachment-chip`.
+2. Backend: `const attachment = await readAttachmentFile(path, { maxBytes })` (supports `.txt`, `.md`, `.csv`, `.json`, code files, and `.png`/`.jpg`/`.webp` images; refuses symlinks and oversized files).
+3. Prompt assembly: `const { parts, omittedImages } = buildAiInputWithAttachments({ text, attachments, supportsImage })` — automatically degrades image attachments to a clear text note when the active model is text-only.

@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "sdk": "@ponpoko-app/surface-sdk",
   "description": "Six ready-to-scaffold desktop app-shell blueprints. Each directory ships index.html, main.ts and surface.css pre-wired with semantic slots, mountSurface, bindAppLayout, a crisp .pp-pane-header and a <dialog class=\"pp-dialog\"> modal slot.",
   "stylesheet": "@ponpoko-app/surface-sdk/ui/blueprints.css",

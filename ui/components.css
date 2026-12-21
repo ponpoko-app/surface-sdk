@@ -270,11 +270,11 @@ textarea.pp-input { resize: vertical; height: auto; min-height: 0; }
   border-color: transparent;
 }
 
-.pp-badge[data-tone="attention"] {
+.pp-badge[data-tone="warning"] {
   padding: .1rem .5rem;
-  background: var(--pp-attention-soft);
-  color: var(--pp-attention);
-  border-color: color-mix(in srgb, var(--pp-attention) 28%, transparent);
+  background: var(--pp-warning-soft);
+  color: var(--pp-warning);
+  border-color: color-mix(in srgb, var(--pp-warning) 28%, transparent);
 }
 
 .pp-badge[data-tone="danger"] {
@@ -439,7 +439,7 @@ textarea.pp-input { resize: vertical; height: auto; min-height: 0; }
 .pp-table tbody tr:focus-within { background: var(--pp-selection); }
 
 .pp-status { margin: 0; color: var(--pp-muted); font-size: var(--pp-size-ui); overflow-wrap: break-word; }
-.pp-status[data-state="warning"] { color: var(--pp-attention); }
+.pp-status[data-state="warning"] { color: var(--pp-warning); }
 .pp-status[data-state="error"] { color: var(--pp-danger); }
 
 .pp-check {
@@ -620,7 +620,7 @@ textarea.pp-input { resize: vertical; height: auto; min-height: 0; }
 }
 .pp-banner[data-tone="info"] { border-color: color-mix(in srgb, var(--pp-accent) 35%, transparent); background: var(--pp-accent-soft); color: var(--pp-text); }
 .pp-banner[data-tone="success"] { border-color: color-mix(in srgb, var(--pp-success) 38%, transparent); background: var(--pp-success-soft); color: var(--pp-success); }
-.pp-banner[data-tone="attention"] { border-color: color-mix(in srgb, var(--pp-attention) 40%, transparent); background: var(--pp-attention-soft); color: var(--pp-attention); }
+.pp-banner[data-tone="warning"] { border-color: color-mix(in srgb, var(--pp-warning) 40%, transparent); background: var(--pp-warning-soft); color: var(--pp-warning); }
 .pp-banner[data-tone="error"] { border-color: color-mix(in srgb, var(--pp-danger) 42%, transparent); background: var(--pp-danger-soft); color: var(--pp-danger); }
 
 .pp-banner-body { display: grid; gap: var(--pp-space-1); min-width: 0; flex: 1 1 12rem; overflow-wrap: break-word; }
@@ -673,13 +673,13 @@ textarea.pp-input { resize: vertical; height: auto; min-height: 0; }
 .pp-working-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pp-space-2); min-width: 0; }
 
 .pp-working[data-stalled="true"] {
-  border-color: color-mix(in srgb, var(--pp-attention) 40%, transparent);
-  background: var(--pp-attention-soft);
-  color: var(--pp-attention);
+  border-color: color-mix(in srgb, var(--pp-warning) 40%, transparent);
+  background: var(--pp-warning-soft);
+  color: var(--pp-warning);
 }
-.pp-working[data-stalled="true"] .pp-working-dot { background: var(--pp-attention); animation: none; }
-.pp-working[data-stalled="true"] .pp-working-phase { color: var(--pp-attention); }
-.pp-working[data-stalled="true"] .pp-working-meta { color: color-mix(in srgb, var(--pp-attention) 80%, var(--pp-text)); }
+.pp-working[data-stalled="true"] .pp-working-dot { background: var(--pp-warning); animation: none; }
+.pp-working[data-stalled="true"] .pp-working-phase { color: var(--pp-warning); }
+.pp-working[data-stalled="true"] .pp-working-meta { color: color-mix(in srgb, var(--pp-warning) 80%, var(--pp-text)); }
 
 @keyframes pp-working-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -790,4 +790,44 @@ dialog.pp-dialog::backdrop { background: var(--pp-backdrop); backdrop-filter: bl
   }
   .pp-skeleton { animation: none; }
   .pp-working-dot { animation: none; }
+}
+
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .pp-input) {
+  background: var(--pp-control-bg);
+  color: var(--pp-text);
+  border-color: var(--pp-control-border);
+}
+select option { background: var(--pp-floating); color: var(--pp-text); }
+
+.pp-filter-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pp-space-1); }
+.pp-kv-list { display: flex; flex-direction: column; gap: var(--pp-space-2); }
+.pp-kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pp-space-3); font-size: var(--pp-size-ui); }
+
+.pp-status-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--pp-radius-pill);
+  font-size: 11px; font-weight: 500;
+  border: var(--pp-border-width) solid var(--pp-neutral-border);
+  background: var(--pp-neutral-soft); color: var(--pp-neutral);
+}
+.pp-status-pill[data-tone="success"] { background: var(--pp-success-soft); color: var(--pp-success); border-color: var(--pp-success-border); }
+.pp-status-pill[data-tone="warning"] { background: var(--pp-warning-soft); color: var(--pp-warning); border-color: var(--pp-warning-border); }
+.pp-status-pill[data-tone="danger"] { background: var(--pp-danger-soft); color: var(--pp-danger); border-color: var(--pp-danger-border); }
+.pp-status-pill[data-tone="info"] { background: var(--pp-info-soft); color: var(--pp-info); border-color: var(--pp-info-border); }
+.pp-status-pill[data-tone="accent"] { background: var(--pp-accent-soft); color: var(--pp-accent); border-color: var(--pp-accent-border); }
+.pp-status-pill[data-tone="cat-1"] { background: var(--pp-cat-1-soft); color: var(--pp-cat-1); border-color: var(--pp-cat-1-border); }
+.pp-status-pill[data-tone="cat-2"] { background: var(--pp-cat-2-soft); color: var(--pp-cat-2); border-color: var(--pp-cat-2-border); }
+.pp-status-pill[data-tone="cat-3"] { background: var(--pp-cat-3-soft); color: var(--pp-cat-3); border-color: var(--pp-cat-3-border); }
+.pp-status-pill[data-tone="cat-4"] { background: var(--pp-cat-4-soft); color: var(--pp-cat-4); border-color: var(--pp-cat-4-border); }
+.pp-status-pill[data-tone="cat-5"] { background: var(--pp-cat-5-soft); color: var(--pp-cat-5); border-color: var(--pp-cat-5-border); }
+.pp-status-pill[data-tone="cat-6"] { background: var(--pp-cat-6-soft); color: var(--pp-cat-6); border-color: var(--pp-cat-6-border); }
+.pp-status-pill[data-tone="cat-7"] { background: var(--pp-cat-7-soft); color: var(--pp-cat-7); border-color: var(--pp-cat-7-border); }
+.pp-status-pill[data-tone="cat-8"] { background: var(--pp-cat-8-soft); color: var(--pp-cat-8); border-color: var(--pp-cat-8-border); }
+
+.pp-attachment-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: var(--pp-radius-sm);
+  font-size: var(--pp-size-ui);
+  background: var(--pp-control-bg); color: var(--pp-text);
+  border: var(--pp-border-width) solid var(--pp-control-border);
 }

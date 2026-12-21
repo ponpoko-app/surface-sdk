@@ -34,7 +34,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `dist/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.7.0`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.8.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -198,7 +198,7 @@ binding. For a surface that intentionally fixes light or dark, set `--pp-scheme`
 | Area | Semantic roles |
 | --- | --- |
 | Background and content | `canvas`, `panel`, `surface`, `raised`, `text`, `muted` |
-| Interaction | `accent`, `on-accent`, `focus`, `hover`, `selection`, `danger`, `attention` |
+| Interaction & semantic | `accent`, `on-accent`, `focus`, `hover`, `selection`, `success`, `warning`, `danger`, `info` |
 | Typography | `font`, `font-heading`, `font-mono`, `size-body`, `size-ui`, `size-code`, `size-title`, `heading-weight`, `leading` |
 | Geometry and depth | `space-1` through `space-6`, `radius`, `border`, `border-strong`, `border-width`, `shadow` |
 | Density and motion | `control-height`, `control-inset`, `row-inset`, `motion` |

@@ -104,6 +104,12 @@ test("SDK tokens use offline fonts, a 4/8px rhythm, and compact control heights"
   assert.equal(root["--pp-control-height-sm"], "1.75rem");
   assert.deepEqual(Array.from({ length: 6 }, (_, index) => root[`--pp-space-${index + 1}`]), ["0.25rem", "0.5rem", "0.75rem", "1rem", "1.5rem", "2rem"]);
   assert.equal(root["--pp-leading-thai"], "1.65");
+  for (const shadow of ["--pp-shadow-sm", "--pp-shadow-md", "--pp-shadow-lg", "--pp-shadow-popover"]) {
+    assert.ok(root[shadow], `Missing ${shadow}`);
+  }
+  assert.equal(tokens.includes("--pp-attention"), false, "no legacy --pp-attention in tokens.css");
+  const ppHostVars = [...tokens.matchAll(/var\(--pp-host-([a-z0-9-]+),/g)].map((m) => m[1]);
+  assert.equal(new Set(ppHostVars).size, 109, "all 103 canonical color tokens + 6 typography tokens in tokens.css");
 });
 
 test("offline host typography declares variable Inter, Thai, and mono font faces", t => {
@@ -133,12 +139,12 @@ test("normal and success badges are quiet muted text", () => {
   }
   assert.equal(declarations(components, ".pp-badge")["font-weight"], "500");
   assert.equal(declarations(components, ".pp-badge::before").display, "none");
-  for (const tone of ["attention", "danger", "accent"]) {
+  for (const tone of ["warning", "danger", "accent"]) {
     const badge = declarations(components, `.pp-badge[data-tone="${tone}"]`);
     assert.notEqual(badge.background, "transparent");
     assert.notEqual(badge.padding, "0");
   }
-  assert.equal(declarations(components, '.pp-status[data-state="warning"]').color, "var(--pp-attention)");
+  assert.equal(declarations(components, '.pp-status[data-state="warning"]').color, "var(--pp-warning)");
 });
 
 test("truncation, top-layer tooltips, stats, and borderless check rows are styled", () => {
@@ -545,4 +551,19 @@ test("confirmDialog resolves true on confirm and false on cancel", async () => {
     if (original) Object.defineProperty(globalThis, "document", original);
     else delete globalThis.document;
   }
+});
+
+test("openDialog closes when clicking a child with data-pp-modal-close or data-dialog-close", () => {
+  const document = new MockDocument();
+  const dialog = document.createElement("dialog");
+  const trigger = document.createElement("button");
+  const cancelBtn = document.createElement("button");
+  cancelBtn.setAttribute("data-pp-modal-close", "");
+  cancelBtn.closest = (sel) => (sel.includes("[data-pp-modal-close]") ? cancelBtn : null);
+  dialog.append(cancelBtn);
+  openDialog(dialog, { triggerEl: trigger });
+  assert.equal(dialog.open, true);
+  dialog.emit("click", { target: cancelBtn });
+  assert.equal(dialog.open, false);
+  assert.equal(trigger.focused, 1);
 });

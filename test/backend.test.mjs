@@ -489,3 +489,45 @@ test("safeWriteExport writes atomically and refuses traversal filenames", async 
     await rm(scratch, { recursive: true, force: true });
   }
 });
+
+test("readAttachmentFile reads text and image attachments and refuses symlinks and oversized files", async () => {
+  const { readAttachmentFile, buildAiInputWithAttachments } = await import("../backend.mjs");
+  const { mkdtemp, writeFile, symlink, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "pp-att-"));
+  try {
+    const txtPath = join(dir, "notes.md");
+    await writeFile(txtPath, "# Hello\nworld", "utf8");
+    const txtAtt = await readAttachmentFile(txtPath);
+    assert.equal(txtAtt.kind, "text");
+    assert.equal(txtAtt.name, "notes.md");
+    assert.equal(txtAtt.text, "# Hello\nworld");
+
+    const pngPath = join(dir, "shot.png");
+    await writeFile(pngPath, Buffer.from([137, 80, 78, 71]));
+    const imgAtt = await readAttachmentFile(pngPath);
+    assert.equal(imgAtt.kind, "image");
+    assert.equal(imgAtt.mime, "image/png");
+    assert.equal(typeof imgAtt.dataBase64, "string");
+
+    const linkPath = join(dir, "link.md");
+    await symlink(txtPath, linkPath);
+    await assert.rejects(readAttachmentFile(linkPath), { code: "invalid_input" });
+    await assert.rejects(readAttachmentFile(txtPath, { maxBytes: 4 }), { code: "file_too_large" });
+
+    const binPath = join(dir, "archive.zip");
+    await writeFile(binPath, Buffer.from([1, 2, 3]));
+    await assert.rejects(readAttachmentFile(binPath), { code: "unsupported_attachment" });
+
+    const multimodal = buildAiInputWithAttachments({ text: "Analyze", attachments: [txtAtt, imgAtt], supportsImage: true });
+    assert.equal(multimodal.omittedImages.length, 0);
+    assert.equal(multimodal.parts.filter((p) => p.type === "image").length, 1);
+
+    const textOnly = buildAiInputWithAttachments({ text: "Analyze", attachments: [txtAtt, imgAtt], supportsImage: false });
+    assert.deepEqual(textOnly.omittedImages, ["shot.png"]);
+    assert.equal(textOnly.parts.filter((p) => p.type === "image").length, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -109,10 +109,19 @@ export type JobRunner = {
 
 export declare function createJobRunner(options?: JobRunnerOptions): JobRunner;
 
-export { runHostAi, extractAiText, parseAiJson } from "./ai-helpers.mjs";
-export type { RunHostAiOptions, RunHostAiResult, RunHostAiStatus } from "./ai-helpers.d.mts";
-export { getSurfaceDataDir, scanLocalFolder, safeWriteExport } from "./backend-fs.mjs";
+export { runHostAi, extractAiText, parseAiJson, buildAiInputWithAttachments } from "./ai-helpers.mjs";
 export type {
+  AiAttachmentInput,
+  BuildAiInputWithAttachmentsOptions,
+  BuildAiInputWithAttachmentsResult,
+  RunHostAiOptions,
+  RunHostAiResult,
+  RunHostAiStatus,
+} from "./ai-helpers.d.mts";
+export { getSurfaceDataDir, scanLocalFolder, safeWriteExport, readAttachmentFile } from "./backend-fs.mjs";
+export type {
+  ReadAttachmentFileOptions,
+  ReadAttachmentFileResult,
   SafeWriteExportOptions,
   SafeWriteExportResult,
   ScanLocalFolderOptions,

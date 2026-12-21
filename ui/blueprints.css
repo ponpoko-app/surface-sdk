@@ -587,9 +587,9 @@
 
   /* ...but an explicitly expanded pane opens as an overlay drawer instead of
      being permanently unreachable. */
-  .pp-app[data-pp-layout="three-pane-inspector"]:not([data-pp-sidebar-collapsed="true"]) > .pp-sidebar,
-  .pp-app[data-pp-layout="master-detail"]:not([data-pp-sidebar-collapsed="true"]) > .pp-master,
-  .pp-app[data-pp-layout="command-workspace"]:not([data-pp-sidebar-collapsed="true"]) > .pp-sidebar {
+  .pp-app[data-pp-layout="three-pane-inspector"][data-pp-sidebar-collapsed="false"] > .pp-sidebar,
+  .pp-app[data-pp-layout="master-detail"][data-pp-sidebar-collapsed="false"] > .pp-master,
+  .pp-app[data-pp-layout="command-workspace"][data-pp-sidebar-collapsed="false"] > .pp-sidebar {
     display: flex;
     position: absolute;
     top: 44px;
@@ -600,9 +600,9 @@
     box-shadow: var(--pp-shadow-lg);
   }
 
-  .pp-app[data-pp-layout="three-pane-inspector"]:not([data-pp-inspector-collapsed="true"]) > .pp-inspector,
-  .pp-app[data-pp-layout="workbench-canvas"]:not([data-pp-inspector-collapsed="true"]) > .pp-props,
-  .pp-app[data-pp-layout="focused-utility"]:not([data-pp-drawer-open="false"]) > .pp-history {
+  .pp-app[data-pp-layout="three-pane-inspector"][data-pp-inspector-collapsed="false"] > .pp-inspector,
+  .pp-app[data-pp-layout="workbench-canvas"][data-pp-inspector-collapsed="false"] > .pp-props,
+  .pp-app[data-pp-layout="focused-utility"][data-pp-drawer-open="true"] > .pp-history {
     display: flex;
     position: absolute;
     top: 44px;
@@ -613,6 +613,10 @@
     box-shadow: var(--pp-shadow-lg);
   }
 }
+
+.pp-pane-body > * { flex-shrink: 0; }
+.pp-table-scroll { overflow-x: auto; max-width: 100%; }
+.pp-drawer-scrim { position: absolute; inset: 44px 0 26px 0; background: var(--pp-backdrop); z-index: 15; }
 
 @media (max-width: 720px) {
   .pp-app[data-pp-layout],

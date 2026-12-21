@@ -19,9 +19,9 @@ semantic `--pp-*` / `--pp-host-*` CSS
 variables (never hardcode light-only or dark-only hex backgrounds, text colors,
 inputs, or badges — derive semantic tints with `color-mix(in srgb, ...)` so dark
 and light Host palettes never clash or produce unreadable text; if reading raw
-`onPalette` tokens, use the real Host token keys `base`, `panel`, `surface`,
-`elevated`, `border`, `fg`, `fg_muted`, `accent`, `on_accent`, `attention`,
-`danger`). Cmd/Ctrl+K, Cmd/Ctrl+0 (Home / Studio toggle) and Cmd/Ctrl+1–9 belong
+`onPalette` tokens, use the real Host token keys `canvas`, `panel`, `surface`,
+`raised`, `border`, `text`, `muted`, `subtle`, `accent`, `on_accent`, `success`,
+`warning`, `danger`, `info`). Cmd/Ctrl+K, Cmd/Ctrl+0 (Home / Studio toggle) and Cmd/Ctrl+1–9 belong
 to the Host. Preserve the reserved chords in all surfaces.
 
 The nav contribution's `contributes[].icon` is a bundle-relative `.png` of at

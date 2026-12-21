@@ -1,6 +1,6 @@
-import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 function fail(code, message, details = {}) {
   return Object.assign(new Error(message), details, { code });
@@ -137,4 +137,59 @@ export async function safeWriteExport(dirPath, filename, content, options = {}) 
     throw error;
   }
   return { path: target, bytes: Buffer.byteLength(data, "utf8"), filename };
+}
+
+const TEXT_ATTACHMENT_EXTS = new Set([
+  ".txt", ".md", ".csv", ".json", ".ts", ".tsx", ".js", ".mjs", ".cjs",
+  ".py", ".rs", ".html", ".css", ".xml", ".yaml", ".yml", ".toml", ".log",
+]);
+const IMAGE_ATTACHMENT_MIMES = new Map([
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".webp", "image/webp"],
+]);
+
+/**
+ * Reads a user-selected attachment file safely (refuses symlinks and oversized files)
+ * and returns either `{ kind: "text", ... }` or `{ kind: "image", dataBase64, ... }`.
+ */
+export async function readAttachmentFile(filePath, options = {}) {
+  const { maxBytes = 4 * 1024 * 1024 } = options;
+  if (typeof filePath !== "string" || !filePath.trim()) {
+    throw fail("invalid_input", "A file path is required.");
+  }
+  const full = resolve(filePath);
+  let linkInfo;
+  try {
+    linkInfo = await lstat(full);
+  } catch (err) {
+    const code = err?.code === "EACCES" ? "permission_denied" : "not_found";
+    throw fail(code, code === "permission_denied" ? `Permission denied: ${filePath}` : `File not found: ${filePath}`);
+  }
+  if (linkInfo.isSymbolicLink()) throw fail("invalid_input", "Symlink attachments are not allowed.");
+  if (!linkInfo.isFile()) throw fail("invalid_input", `Not a regular file: ${filePath}`);
+  if (linkInfo.size > maxBytes) throw fail("file_too_large", `Attachment exceeds ${maxBytes} bytes.`);
+
+  const ext = extname(full).toLowerCase();
+  const name = basename(full);
+  const imageMime = IMAGE_ATTACHMENT_MIMES.get(ext);
+  if (!TEXT_ATTACHMENT_EXTS.has(ext) && !imageMime) {
+    throw fail("unsupported_attachment", `Unsupported attachment type: ${ext || "(none)"}`);
+  }
+
+  let buf;
+  try {
+    buf = await readFile(full);
+  } catch (err) {
+    const code = err?.code === "ENOENT" ? "not_found" : err?.code === "EACCES" ? "permission_denied" : "io_error";
+    throw fail(code, err instanceof Error ? err.message : `Failed to read attachment: ${filePath}`);
+  }
+  if (buf.length > maxBytes) throw fail("file_too_large", `Attachment exceeds ${maxBytes} bytes.`);
+
+  if (TEXT_ATTACHMENT_EXTS.has(ext)) {
+    const text = buf.toString("utf8");
+    return { kind: "text", name, path: full, ext, mime: "text/plain", bytes: buf.length, text };
+  }
+  return { kind: "image", name, path: full, ext, mime: imageMime, bytes: buf.length, dataBase64: buf.toString("base64") };
 }

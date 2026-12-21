@@ -33,7 +33,7 @@ export interface ToastManagerOptions {
 }
 
 export interface ToastShowOptions {
-  tone?: "info" | "success" | "error" | "attention";
+  tone?: "info" | "success" | "error" | "warning";
   durationMs?: number;
 }
 
@@ -80,6 +80,7 @@ export interface AppLayoutHandle {
 }
 
 export declare function bindAppLayout(root?: Document | HTMLElement | null, options?: AppLayoutOptions): AppLayoutHandle;
+export declare const initAppShell: typeof bindAppLayout;
 
 export interface OpenDialogOptions {
   triggerEl?: HTMLElement | null;

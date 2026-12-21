@@ -168,7 +168,7 @@ test("a palette update removes stale Host roles and leaves author styles alone",
   const off = bindSurfaceTheme(client, root);
   try {
     deliver({ control: "ponpoko.host.palette", tokens: {}, appearance: {
-      theme: "dark", colors: { "--color-base": "#321c18", "--color-accent-gold": "#d8a84e", "--color-accent-lime": "#5aa469", "--color-fg-subtle": "#9d8d84" }, typography: { font: "serif", ui: "15px" },
+      theme: "dark", colors: { "--color-canvas": "#321c18", "--color-accent-secondary": "#d8a84e", "--color-success": "#5aa469", "--color-subtle": "#9d8d84" }, typography: { font: "serif", ui: "15px" },
     } });
     assert.equal(root.dataset.ppHostTheme, "dark");
     assert.equal(values.get("--pp-host-size-ui"), "15px");
@@ -177,7 +177,7 @@ test("a palette update removes stale Host roles and leaves author styles alone",
     assert.equal(values.get("--pp-host-success"), "#5aa469");
     assert.equal(values.get("--pp-host-subtle"), "#9d8d84");
     deliver({ control: "ponpoko.host.palette", tokens: {}, appearance: {
-      theme: "light", colors: { "--color-accent": "#152642", "--color-accent-gold": "#9b7220", "--color-accent-lime": "#2e6b3f", "--color-fg-subtle": "#7a828c" },
+      theme: "light", colors: { "--color-accent": "#152642", "--color-accent-secondary": "#9b7220", "--color-success": "#2e6b3f", "--color-subtle": "#7a828c" },
     } });
     assert.equal(root.dataset.ppHostTheme, "light");
     assert.equal(values.has("--pp-host-size-ui"), false);

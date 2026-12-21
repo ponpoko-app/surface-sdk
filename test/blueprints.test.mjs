@@ -293,3 +293,44 @@ test("the .pp-check checkbox keeps a 24x24px hit target", () => {
   assert.equal(checkbox.width, "24px");
   assert.equal(checkbox.height, "24px");
 });
+
+test("bindAppLayout collapses both sidebars on narrow matchMedia change and restores on wide", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../ui/blueprints.css", import.meta.url), "utf8");
+  assert.match(css, /\.pp-pane-body\s*>\s*\*\s*\{\s*flex-shrink:\s*0;\s*\}/);
+  assert.match(css, /\[data-pp-sidebar-collapsed="false"\]/);
+
+  const { bindAppLayout } = await import("../ui/index.mjs");
+  const listeners = new Set();
+  const mql = {
+    matches: false,
+    addEventListener(type, fn) { if (type === "change") listeners.add(fn); },
+    removeEventListener(type, fn) { if (type === "change") listeners.delete(fn); },
+  };
+  const app = {
+    dataset: { ppSidebarCollapsed: "false", ppInspectorCollapsed: "false", ppDrawerOpen: "false" },
+    matches: (s) => s === ".pp-app",
+    append() {},
+  };
+  const doc = {
+    nodeType: 9,
+    defaultView: { matchMedia: () => mql, addEventListener() {}, removeEventListener() {} },
+    createElement: () => ({ className: "", addEventListener() {}, remove() {} }),
+    querySelector: (s) => (s === ".pp-app" ? app : null),
+    querySelectorAll: () => [],
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const layout = bindAppLayout(doc);
+  assert.equal(layout.isSidebarCollapsed(), false);
+  assert.equal(layout.isInspectorCollapsed(), false);
+  mql.matches = true;
+  for (const fn of listeners) fn({ matches: true });
+  assert.equal(layout.isSidebarCollapsed(), true);
+  assert.equal(layout.isInspectorCollapsed(), true);
+  mql.matches = false;
+  for (const fn of listeners) fn({ matches: false });
+  assert.equal(layout.isSidebarCollapsed(), false);
+  assert.equal(layout.isInspectorCollapsed(), false);
+  layout.dispose();
+});

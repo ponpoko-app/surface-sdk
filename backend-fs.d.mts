@@ -33,7 +33,35 @@ export interface SafeWriteExportResult {
   filename: string;
 }
 
+export interface ReadAttachmentFileOptions {
+  maxBytes?: number;
+}
+
+export type ReadAttachmentFileResult =
+  | {
+      kind: "text";
+      name: string;
+      path: string;
+      ext: string;
+      mime: "text/plain";
+      bytes: number;
+      text: string;
+    }
+  | {
+      kind: "image";
+      name: string;
+      path: string;
+      ext: string;
+      mime: string;
+      bytes: number;
+      dataBase64: string;
+    };
+
 export declare function getSurfaceDataDir(fallbackDir?: string): Promise<string>;
+export declare function readAttachmentFile(
+  filePath: string,
+  options?: ReadAttachmentFileOptions,
+): Promise<ReadAttachmentFileResult>;
 export declare function scanLocalFolder(dirPath: string, options?: ScanLocalFolderOptions): Promise<ScanLocalFolderResult>;
 export declare function safeWriteExport(
   dirPath: string,

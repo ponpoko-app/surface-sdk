@@ -332,8 +332,9 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
       if (params !== undefined && !isPlainObject(params)) throw new HostError("invalid_input", "Navigation params must be a plain object.");
       const target = pageId.trim();
       const payload = params === undefined ? { pageId: target } : { pageId: target, params: { ...params } };
+      const priorHandoff = lastHandoff;
       const result = await call("host.surface", "page.navigate", payload, callOptions);
-      lastHandoff = null;
+      if (lastHandoff === priorHandoff) lastHandoff = null;
       return {
         ok: Boolean(result?.ok),
         pageId: typeof result?.pageId === "string" && result.pageId ? result.pageId : target,
@@ -346,8 +347,11 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
     },
     onHandoff(handler) {
       if (lifetime.signal.aborted) return () => {};
-      if (lastHandoff) handler({ pageId: lastHandoff.pageId, params: { ...lastHandoff.params } });
-      pageHandoffs.add(handler);
+      try {
+        if (lastHandoff) handler({ pageId: lastHandoff.pageId, params: { ...lastHandoff.params } });
+      } finally {
+        pageHandoffs.add(handler);
+      }
       return () => pageHandoffs.delete(handler);
     },
   });

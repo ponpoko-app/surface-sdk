@@ -10,9 +10,10 @@ const sdkRoot = fileURLToPath(new URL("../", import.meta.url));
 const conditions = await readFile(join(sdkRoot, "ui/conditions.css"), "utf8");
 const bunBin = process.platform === "win32" ? "bun.exe" : "bun";
 
-function extractAtRuleBlock(css, header) {
-  const start = css.indexOf(header);
-  if (start < 0) return null;
+function extractAtRuleBlock(css, headerPattern) {
+  const match = css.match(headerPattern);
+  if (!match || match.index === undefined) return null;
+  const start = match.index;
   const open = css.indexOf("{", start);
   if (open < 0) return null;
   let depth = 0;
@@ -35,7 +36,7 @@ test("conditions.css states the focus alias, the container root and both prefere
 });
 
 test("the forced-colors block paints only with system colours", () => {
-  const forced = extractAtRuleBlock(conditions, "@media (forced-colors: active)");
+  const forced = extractAtRuleBlock(conditions, /@media\s*\(\s*forced-colors\s*:\s*active\s*\)/);
   assert.ok(forced, "forced-colors block exists");
   assert.doesNotMatch(forced, /var\(--pp-/, "no palette variable inside forced-colors");
   for (const keyword of ["Highlight", "HighlightText", "CanvasText", "ButtonText", "FieldText", "GrayText"]) {

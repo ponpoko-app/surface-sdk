@@ -183,8 +183,12 @@ async function checkEntryAssets(root, entryRel) {
     const clean = trimmed.split(/[?#]/, 1)[0].trim();
     if (!clean) continue;
     if (clean.startsWith("/__ponpoko/")) {
-      const hostSegments = clean.slice("/__ponpoko/".length).split("/").filter(Boolean);
-      if (hostSegments.some((segment) => segment === "." || segment === ".." || segment.includes("\\"))) {
+      let decoded = clean.slice("/__ponpoko/".length);
+      try { decoded = decodeURIComponent(decoded); } catch {
+        throw new Error(`Entry asset has malformed encoding: ${trimmed}`);
+      }
+      const hostSegments = decoded.split(/[\\/]/).filter(Boolean);
+      if (hostSegments.some((segment) => segment === "." || segment === "..")) {
         throw new Error(`Entry asset leaves the bundle: ${trimmed}`);
       }
       continue;

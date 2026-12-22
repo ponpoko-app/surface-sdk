@@ -214,6 +214,8 @@ export function isBrokerChannel(value         )          {
 
 
 
+
+
 function carriedId(value         )         {
   if (typeof value !== "object" || value === null) return "";
   const candidate = (value                            ).request_id;

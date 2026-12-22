@@ -147,9 +147,9 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
     } else if (message.control === DROP_CONTROL && Array.isArray(message.paths)) {
       const paths = message.paths.filter(path => typeof path === "string" && path);
       for (const handler of drops) handler(paths);
-    } else if (message.control === CONTEXT_CONTROL && isPlainObject(message.context)) {
-      const context = { ...message.context };
-      for (const handler of pageContexts) handler(context);
+    } else if (message.control === CONTEXT_CONTROL && (isPlainObject(message.context) || message.context === null)) {
+      const source = isPlainObject(message.context) ? message.context : {};
+      for (const handler of pageContexts) handler({ ...source });
     } else if (message.control === HANDOFF_CONTROL) {
       const pageId =
         typeof message.page_id === "string" && message.page_id
@@ -309,33 +309,45 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
     async getContext(callOptions) {
       const result = await call("host.surface", "page.context.get", {}, callOptions);
       return {
-        context: isPlainObject(result?.context) ? result.context : {},
+        context: isPlainObject(result?.context) ? { ...result.context } : {},
         pageId: typeof result?.pageId === "string" && result.pageId ? result.pageId : null,
-        params: isPlainObject(result?.params) ? result.params : null,
+        params: isPlainObject(result?.params) ? { ...result.params } : null,
       };
     },
     async setContext(patch, options = {}, callOptions) {
       if (!isPlainObject(patch)) throw new HostError("invalid_input", "Context patch must be a plain object.");
-      const payload = options?.replace !== undefined ? { patch, replace: Boolean(options.replace) } : { patch };
-      const requestOptions = callOptions ?? (isPlainObject(options) ? { signal: options.signal, timeoutMs: options.timeoutMs } : undefined);
+      const clonedPatch = { ...patch };
+      const payload = options?.replace !== undefined ? { patch: clonedPatch, replace: Boolean(options.replace) } : { patch: clonedPatch };
+      const requestOptions = callOptions ?? (isPlainObject(options) ? {
+        signal: options.signal,
+        timeoutMs: options.timeoutMs,
+        requestId: options.requestId,
+        onAbort: options.onAbort,
+      } : undefined);
       const result = await call("host.surface", "page.context.set", payload, requestOptions);
-      return isPlainObject(result) ? result : {};
+      return isPlainObject(result) ? { ...result } : {};
     },
     async navigate(pageId, params, callOptions) {
       if (typeof pageId !== "string" || !pageId.trim()) throw new HostError("invalid_input", "pageId must be a non-empty string.");
       if (params !== undefined && !isPlainObject(params)) throw new HostError("invalid_input", "Navigation params must be a plain object.");
       const target = pageId.trim();
-      const payload = params === undefined ? { pageId: target } : { pageId: target, params };
+      const payload = params === undefined ? { pageId: target } : { pageId: target, params: { ...params } };
       const result = await call("host.surface", "page.navigate", payload, callOptions);
+      lastHandoff = null;
       return {
         ok: Boolean(result?.ok),
         pageId: typeof result?.pageId === "string" && result.pageId ? result.pageId : target,
       };
     },
-    onContextChange(handler) { pageContexts.add(handler); return () => pageContexts.delete(handler); },
+    onContextChange(handler) {
+      if (lifetime.signal.aborted) return () => {};
+      pageContexts.add(handler);
+      return () => pageContexts.delete(handler);
+    },
     onHandoff(handler) {
-      pageHandoffs.add(handler);
+      if (lifetime.signal.aborted) return () => {};
       if (lastHandoff) handler({ pageId: lastHandoff.pageId, params: { ...lastHandoff.params } });
+      pageHandoffs.add(handler);
       return () => pageHandoffs.delete(handler);
     },
   });
@@ -358,7 +370,7 @@ export function createSurfaceClient({ view = new URLSearchParams(globalThis.loca
       unsubscribe = undefined;
       finishReady(new HostError("host_unavailable", "Surface closed during handshake."));
       for (const held of pending.values()) held.abandon("host_unavailable", "Surface closed before the Host response was confirmed.");
-      palettes.clear(); drops.clear(); pageContexts.clear(); pageHandoffs.clear(); events.clear(); backendEvents.clear(); hello = null; palette = null; lastHandoff = null;
+      palettes.clear(); drops.clear(); pageContexts.clear(); pageHandoffs.clear(); events.clear(); backendEvents.clear(); hello = null; palette = null; appearance = undefined; lastHandoff = null;
     },
   });
 }

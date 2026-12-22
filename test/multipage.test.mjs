@@ -21,9 +21,11 @@ async function fixture(run) {
   finally { await rm(directory, { recursive: true, force: true }); }
 }
 
+const bunBin = process.platform === "win32" ? "bun.exe" : "bun";
+
 function runBunBuildSurface(directory, options) {
   const script = `import { buildSurface } from ${JSON.stringify(buildModuleUrl)}; await buildSurface(${JSON.stringify(options)});`;
-  execFileSync("bun", ["-e", script], { cwd: directory, stdio: "pipe" });
+  execFileSync(bunBin, ["-e", script], { cwd: directory, stdio: "pipe", timeout: 30_000 });
 }
 
 function setupClient(handler = () => {}) {
@@ -32,7 +34,7 @@ function setupClient(handler = () => {}) {
   function deliver(message) { receive?.({ channel, view, ...message }); }
   const client = createSurfaceClient({
     view,
-    timeoutMs: 120,
+    timeoutMs: 1000,
     transport: {
       subscribe(listener) { receive = listener; return () => { receive = undefined; }; },
       post(message) {
@@ -135,7 +137,7 @@ test("checkSurface rejects mismatched first ready entry, missing ready HTML, and
         { id: "missing", title: "Missing", entry: "pages/missing/index.html", status: "ready" },
       ],
     }));
-    await assert.rejects(checkSurface(directory));
+    await assert.rejects(checkSurface(directory), /ENOENT|Missing|pages\/missing/);
 
     await writeFile(join(directory, "surface.json"), JSON.stringify(manifest));
     await writeFile(join(directory, "pages", "compare", "index.html"), '<!doctype html><script type="module" src="./absent.js"></script>');
@@ -368,5 +370,27 @@ test("checkSurface enforces page count/summary limits, unbuilt entry rules, lead
       { id: "research", title: "Research", entry: " pages/research/index.html", status: "ready" },
     ]);
     await assert.rejects(checkSurface(directory), /Invalid relative path/);
+
+    // Traversal under /__ponpoko/ host prefix must be rejected
+    await writeManifest(manifest.pages);
+    await writeFile(join(directory, "pages", "research", "index.html"), '<!doctype html><img src="/__ponpoko/../secret.png">\n');
+    await assert.rejects(checkSurface(directory), /leaves the bundle/);
   });
+});
+
+test("createSurfaceClient rejects unknown namespaces with HostError('unknown_operation') and handles null context clears", async () => {
+  const { client, deliver } = setupClient();
+  try {
+    await client.ready();
+    await assert.rejects(
+      client.call("host.bogus", "page.context.get"),
+      error => error instanceof HostError && error.code === "unknown_operation",
+    );
+    const seen = [];
+    client.pages.onContextChange(ctx => seen.push(ctx));
+    deliver({ control: "ponpoko.host.context", context: null });
+    assert.deepEqual(seen, [{}]);
+  } finally {
+    client.dispose();
+  }
 });

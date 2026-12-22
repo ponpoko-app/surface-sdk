@@ -13,7 +13,7 @@ const windowsDevice = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$
 
 export function checkBundlePath(value, field) {
   if (typeof value !== "string" || !value.trim() || /^\s/.test(value) || /[\\:\u0000-\u001f<>|?*"]/.test(value) ||
-      value.split("/").some(part => !part || /^\s/.test(part) || /[. ]$/.test(part) || windowsDevice.test(part))) {
+      value.split("/").some(part => !part || /^\s/.test(part) || /[.\s]$/.test(part) || windowsDevice.test(part))) {
     throw new Error(`Invalid relative path: ${field}`);
   }
 }
@@ -182,7 +182,16 @@ async function checkEntryAssets(root, entryRel) {
     if (!trimmed || /^(?:#|\/\/|https?:|data:|blob:|mailto:|\$\{|{{)/i.test(trimmed)) continue;
     const clean = trimmed.split(/[?#]/, 1)[0].trim();
     if (!clean) continue;
-    if (clean.startsWith("/__ponpoko/")) continue;
+    if (clean.startsWith("/__ponpoko/")) {
+      const hostSegments = clean.slice("/__ponpoko/".length).split("/").filter(Boolean);
+      if (hostSegments.some((segment) => segment === "." || segment === ".." || segment.includes("\\"))) {
+        throw new Error(`Entry asset leaves the bundle: ${trimmed}`);
+      }
+      continue;
+    }
+    if (clean === "/") {
+      throw new Error(`Entry asset must name a file inside the bundle: ${trimmed}`);
+    }
     const targetPath = clean.startsWith("/")
       ? resolve(root, clean.replace(/^\/+/, ""))
       : resolve(entryDir, clean);
@@ -241,7 +250,7 @@ function validateManifestPages(manifest) {
         throw new Error(`Invalid manifest pages[${index}].entry`);
       }
       if (page.entry.length > 0) {
-        checkBundlePath(page.entry, "pages.entry");
+        checkBundlePath(page.entry, `pages[${index}].entry`);
         if (!page.entry.toLowerCase().endsWith(".html")) {
           throw new Error(`Unbuilt page '${page.id}' entry must name an HTML file`);
         }

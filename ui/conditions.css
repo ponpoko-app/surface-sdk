@@ -13,7 +13,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .pp-split > .pp-sidebar {
-    display: grid;
     order: -1;
   }
   .pp-split[data-sidebar-collapsed="true"] > .pp-sidebar {
@@ -69,18 +68,27 @@
   }
 
   .pp-button,
-  .pp-input,
   .pp-icon-button,
   .pp-control-box,
-  .pp-segmented,
+  .pp-segmented {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+
+  .pp-input {
+    border: 1px solid FieldText;
+    background: Field;
+    color: FieldText;
+  }
+
   .pp-card,
   .pp-banner,
   .pp-chip,
   .pp-badge,
   .pp-tooltip,
   .pp-tooltip[popover] {
-    border: 1px solid ButtonText;
-    color: ButtonText;
+    border: 1px solid CanvasText;
+    color: CanvasText;
   }
 
   .pp-button[data-variant="primary"],

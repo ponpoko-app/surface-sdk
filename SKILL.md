@@ -147,7 +147,9 @@ The full contract for Host and Surface together is `ponpoko/docs/ui-system.md`.
 - Set `container-type: inline-size` on the surface root (the SDK already does this on `.pp-app`
   as container `pp-app`) and lay out with `@container` queries, never viewport `@media` widths.
   Use the five Material 3 size classes: Compact `< 600px`, Medium `600–839px`, Expanded
-  `840–1199px`, Large `1200–1599px`, Extra-large `>= 1600px`. A container cannot query itself,
+  `840–1199px`, Large `1200–1599px`, Extra-large `>= 1600px` (the SDK's built-in `.pp-split`
+  and `.pp-shell` container collapse breakpoints in `ui/conditions.css` trigger at `56rem` and
+  `40rem`). A container cannot query itself,
   so shell-level breakpoints on the root element stay `@media`. The SDK ships these conditions
   in `ui/conditions.css`, bundled into `sdk-components.css` by `buildSurface`.
 - The `position: fixed` trap: a `container-type` ancestor becomes the containing block for
@@ -179,7 +181,7 @@ The full contract for Host and Surface together is `ponpoko/docs/ui-system.md`.
   reserve `--pp-shadow-sm/md/lg/popover` for layers that genuinely float (menu, dialog, popover).
 - Concentric radii: `outerRadius = innerRadius + padding`. Shipped radii are `--pp-radius-sm`
   (6px), `--pp-radius` (8px), `--pp-radius-lg` (12px), `--pp-radius-pill`. A 12px card with 4px
-  padding holds an 8px inner tile; an 16px dialog with 8px padding holds an 8px card. Do not nest
+  padding holds an 8px inner tile; a 16px dialog with 8px padding holds an 8px card. Do not nest
   three rounded layers deep.
 - Spacing follows `--pp-space-1..6` (4px grid). Density reuses the shipped attributes:
   `data-density="compact"` and `data-size="sm"` already swap `--pp-control-height`. Never invent a

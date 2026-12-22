@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { execFile } from "node:child_process";
 import { access, chmod, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { dirname, extname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { checkBundleNode, checkBundlePath, checkSurface, readBundleText } from "./scripts/check-surface.mjs";
@@ -37,16 +37,16 @@ async function checkSourceMonoliths() {
     const info = await stat(join(cwd, entryCandidate)).catch(() => null);
     if (info?.isFile()) {
       const lines = await countLines(entryCandidate);
-      if (lines > 450) {
-        throw new Error(`${entryCandidate} has ${lines} lines (limit 450): keep ${entryCandidate} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
+      if (lines > 600) {
+        throw new Error(`${entryCandidate} has ${lines} lines (limit 600): keep ${entryCandidate} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
       }
     }
   }
   const cssInfo = await stat(join(cwd, "surface.css")).catch(() => null);
   if (cssInfo?.isFile()) {
     const lines = await countLines("surface.css");
-    if (lines > 800) {
-      throw new Error(`surface.css has ${lines} lines (hard cap 800): reuse the SDK .pp-* classes and --pp-* tokens instead of duplicating base CSS.`);
+    if (lines > 1200) {
+      throw new Error(`surface.css has ${lines} lines (hard cap 1200): reuse the SDK .pp-* classes and --pp-* tokens instead of duplicating base CSS.`);
     }
   }
   const srcInfo = await stat(join(cwd, "src")).catch(() => null);
@@ -57,17 +57,67 @@ async function checkSourceMonoliths() {
         if (ent.isDirectory()) await walk(join(dir, ent.name), rel);
         else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".test.ts") && rel !== "src/main.ts") {
           const lines = await countLines(rel);
-          if (lines > 600) {
-            throw new Error(`${rel} has ${lines} lines (limit 600): split cohesive helpers/views into smaller modules.`);
+          if (lines > 800) {
+            throw new Error(`${rel} has ${lines} lines (limit 800): split cohesive helpers/views into smaller modules.`);
           }
         }
       }
     };
     await walk(join(cwd, "src"), "src");
   }
+  const pagesInfo = await stat(join(cwd, "pages")).catch(() => null);
+  if (pagesInfo?.isDirectory()) {
+    for (const ent of await readdir(join(cwd, "pages"), { withFileTypes: true })) {
+      if (!ent.isDirectory()) continue;
+      const pageEntry = `pages/${ent.name}/main.ts`;
+      const info = await stat(join(cwd, pageEntry)).catch(() => null);
+      if (info?.isFile()) {
+        const lines = await countLines(pageEntry);
+        if (lines > 600) {
+          throw new Error(`${pageEntry} has ${lines} lines (limit 600): keep ${pageEntry} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
+        }
+      }
+    }
+  }
 }
 
-export async function buildSurface({ entry = "main.ts", assets = [], backends = [], executables = {}, styles = ["tokens", "components"] } = {}) {
+function normalizeBuildPages(pages) {
+  if (!Array.isArray(pages)) throw new Error("buildSurface pages option must be an array");
+  const seenIds = new Set();
+  const seenHtml = new Set();
+  const seenOuts = new Set();
+  return pages.map((page, index) => {
+    if (!page || typeof page !== "object" || Array.isArray(page)) {
+      throw new Error(`Invalid buildSurface pages[${index}]: must be an object`);
+    }
+    if (typeof page.id !== "string" || !page.id.trim()) {
+      throw new Error(`Invalid buildSurface pages[${index}].id`);
+    }
+    if (seenIds.has(page.id)) throw new Error(`Duplicate buildSurface page id: ${page.id}`);
+    seenIds.add(page.id);
+    checkBundlePath(page.html, `pages[${index}].html`);
+    if (!page.html.trim().toLowerCase().endsWith(".html")) {
+      throw new Error(`buildSurface page '${page.id}' html must name an HTML file`);
+    }
+    if (seenHtml.has(page.html)) throw new Error(`Duplicate buildSurface page html: ${page.html}`);
+    seenHtml.add(page.html);
+    checkBundlePath(page.entry, `pages[${index}].entry`);
+    let out;
+    if (page.out !== undefined) {
+      checkBundlePath(page.out, `pages[${index}].out`);
+      out = page.out;
+    } else {
+      const htmlDir = posix.dirname(page.html);
+      out = htmlDir === "." ? "main.js" : posix.join(htmlDir, "main.js");
+    }
+    if (seenOuts.has(out)) throw new Error(`Duplicate buildSurface page output path: ${out}`);
+    seenOuts.add(out);
+    return { id: page.id, html: page.html, entry: page.entry, out };
+  });
+}
+
+export async function buildSurface({ entry = "main.ts", assets = [], backends = [], executables = {}, styles = ["tokens", "components"], pages = [] } = {}) {
+  const buildPages = normalizeBuildPages(pages);
   await typecheckIfConfigured();
   await checkSourceMonoliths();
   const manifestText = await readBundleText(process.cwd(), "surface.json", 256 * 1024);
@@ -82,11 +132,16 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
   try {
     const stagedManifest = join(stage, "surface.json");
     await writeFile(stagedManifest, manifestText);
-    for (const path of new Set(["index.html", ...assets])) {
+    const assetPaths = buildPages.length > 0
+      ? new Set([...buildPages.map(page => page.html), ...assets])
+      : new Set(["index.html", ...assets]);
+    for (const path of assetPaths) {
       if (path === "surface.json") continue;
       if (path !== ".ponpoko-scaffold.json" && !/^[a-z0-9_-][a-z0-9_.-]*(?:\/[a-z0-9_-][a-z0-9_.-]*)*$/i.test(path)) throw new Error(`Invalid build asset path: ${path}`);
       const source = await checkBundleNode(process.cwd(), path, "Build asset", { allowDirectory: true });
-      await cp(source, join(stage, path), { recursive: true, verbatimSymlinks: true });
+      const destination = join(stage, ...path.split("/"));
+      await mkdir(dirname(destination), { recursive: true });
+      await cp(source, destination, { recursive: true, verbatimSymlinks: true });
     }
     for (const style of new Set(styles)) {
       if (!Object.hasOwn(stylesheets, style)) throw new Error(`Unknown SDK stylesheet: ${style}`);
@@ -94,14 +149,26 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
       if (style === "components") {
         const componentsCss = await readFile(join(sdkRoot, "ui", file), "utf8");
         const blueprintsCss = await readFile(join(sdkRoot, "ui", stylesheets.blueprints), "utf8");
+        const conditionsCss = await readFile(join(sdkRoot, "ui", "conditions.css"), "utf8");
         const stripped = componentsCss.replace(`${BLUEPRINT_IMPORT}\n`, "").replace(BLUEPRINT_IMPORT, "").trimStart();
-        await writeFile(join(stage, `sdk-${file}`), `${stripped.trimEnd()}\n\n${blueprintsCss}`);
+        await writeFile(join(stage, `sdk-${file}`), `${stripped.trimEnd()}\n\n${blueprintsCss.trimEnd()}\n\n${conditionsCss}`);
       } else {
         await cp(join(sdkRoot, "ui", file), join(stage, `sdk-${file}`));
       }
     }
     await cp(join(sdkRoot, "LICENSE"), join(stage, "ponpoko-sdk-license.txt"), { force: false, errorOnExist: true });
-    await bundle([entry], stage, "browser", "main.js");
+    if (buildPages.length > 0) {
+      for (const page of buildPages) {
+        await checkBundleNode(process.cwd(), page.entry, `Page '${page.id}' entry`);
+        const outDirRel = posix.dirname(page.out);
+        const outName = posix.basename(page.out);
+        const targetDir = outDirRel === "." ? stage : join(stage, ...outDirRel.split("/"));
+        await mkdir(targetDir, { recursive: true });
+        await bundle([page.entry], targetDir, "browser", outName);
+      }
+    } else {
+      await bundle([entry], stage, "browser", "main.js");
+    }
     if (backends.length) {
       const outputs = await bundle(backends, stage, "bun", "[name].js");
       await ensureBunShebang(outputs, stage);

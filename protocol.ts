@@ -8,6 +8,10 @@ export const PALETTE_CONTROL = "ponpoko.host.palette";
 
 export const DROP_CONTROL = "ponpoko.host.drop";
 
+export const CONTEXT_CONTROL = "ponpoko.host.context";
+
+export const HANDOFF_CONTROL = "ponpoko.host.handoff";
+
 export const PROTOCOL_VERSION = 1;
 
 export const HOST_PLATFORM = "host.platform";
@@ -16,7 +20,16 @@ export const HOST_WORK = "host.work";
 
 export const HOST_SURFACE = "host.surface";
 
-export const SURFACE_OPERATIONS = ["tool.file", "tool.paste", "backend.call", "backend.cancel", "log.write"] as const;
+export const SURFACE_OPERATIONS = [
+  "tool.file",
+  "tool.paste",
+  "backend.call",
+  "backend.cancel",
+  "log.write",
+  "page.context.get",
+  "page.context.set",
+  "page.navigate",
+] as const;
 
 export type SurfaceOperation = (typeof SURFACE_OPERATIONS)[number];
 
@@ -192,6 +205,11 @@ export interface BrokerControl {
   protocol?: number;
   tokens?: Record<string, string>;
   paths?: readonly string[];
+  context?: Record<string, unknown>;
+  page_id?: string;
+  pageId?: string;
+  params?: Record<string, unknown>;
+  handoff?: { page_id?: string; pageId?: string; params?: Record<string, unknown> };
 }
 
 export type BrokerParse =

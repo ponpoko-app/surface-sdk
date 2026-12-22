@@ -1,7 +1,7 @@
 import type { BrokerControl, BrokerEvent, ErrorCode, HostAppearance } from "./protocol.ts";
 import type { SearchRequest, SearchResponse } from "./research.d.mts";
 import type { AiEventRow, AiReceipt, AiRequestOptions, HostAi } from "./host-ai.mjs";
-import type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
+import type { HostOperations, PageContextSnapshot, PageNavigateResult, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
 export { resolveContextBudget, estimateInputTokens, compactInputParts } from "./host-ai.mjs";
 export { createTaskController, classifyTaskError, TaskError, TASK_STATES } from "./task.mjs";
 export { mountSurface, createLocalStorageAdapter } from "./mount.mjs";
@@ -17,7 +17,7 @@ export type {
 } from "./ai-helpers.d.mts";
 export type { TaskController, TaskControllerOptions, TaskErrorKind, TaskFailure, TaskJobOptions, TaskRunContext, TaskSnapshot, TaskState } from "./task.mjs";
 export type { AiContextBudget, AiContextBudgetOptions, AiTokenEstimate, AiTokenEstimateOptions, AiCompactOptions, AiCompactResult } from "./host-ai.mjs";
-export type { HostOperations, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
+export type { HostOperations, PageContextSnapshot, PageNavigateResult, WorkEventsPage, WorkSnapshot } from "./host-operations.d.mts";
 export type { SearchRequest, SearchResponse, SearchResult } from "./research.d.mts";
 export type { HostAppearance } from "./protocol.ts";
 
@@ -109,9 +109,35 @@ export interface FilePickResult {
   canceled: boolean;
 }
 
+export interface PageHandoff {
+  pageId: string;
+  params: Record<string, unknown>;
+}
+
+export interface PageSetContextOptions extends AiRequestOptions {
+  replace?: boolean;
+}
+
+export interface SurfacePagesClient {
+  getContext(callOptions?: AiRequestOptions): Promise<PageContextSnapshot>;
+  setContext(
+    patch: Record<string, unknown>,
+    options?: PageSetContextOptions,
+    callOptions?: AiRequestOptions,
+  ): Promise<Record<string, unknown>>;
+  navigate(
+    pageId: string,
+    params?: Record<string, unknown>,
+    callOptions?: AiRequestOptions,
+  ): Promise<PageNavigateResult>;
+  onContextChange(handler: (context: Record<string, unknown>) => void): () => void;
+  onHandoff(handler: (handoff: PageHandoff) => void): () => void;
+}
+
 export interface SurfaceClient<Methods extends BackendContract<Methods> = never> {
   research: { search(input: SearchRequest, options?: AiRequestOptions): Promise<SearchResponse> };
   ai: HostAi;
+  pages: SurfacePagesClient;
   pickFile(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;
   pickFolder(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;
   saveFile(options?: FilePickOptions, callOptions?: AiRequestOptions): Promise<FilePickResult>;

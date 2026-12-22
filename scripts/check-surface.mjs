@@ -12,14 +12,16 @@ async function json(path) { return JSON.parse(await readFile(path, "utf8")); }
 const windowsDevice = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
 
 export function checkBundlePath(value, field) {
-  if (typeof value !== "string" || !value.trim() || /[\\:\u0000-\u001f<>|?*"]/.test(value) ||
-      value.split("/").some(part => !part || /[. ]$/.test(part) || windowsDevice.test(part))) {
+  if (typeof value !== "string" || !value.trim() || /^\s/.test(value) || /[\\:\u0000-\u001f<>|?*"]/.test(value) ||
+      value.split("/").some(part => !part || /^\s/.test(part) || /[. ]$/.test(part) || windowsDevice.test(part))) {
     throw new Error(`Invalid relative path: ${field}`);
   }
 }
 
 export const ICON_MAX_BYTES = 32 * 1024;
 export const ICON_MAX_EDGE = 256;
+export const MAX_MANIFEST_PAGES = 32;
+export const MAX_PAGE_SUMMARY_LEN = 240;
 export const STANDARD_AI_MODALITIES = new Set(["text", "image", "audio", "video", "file"]);
 const STANDARD_AI_MODALITY_LIST = '["text", "image", "audio", "video", "file"]';
 const SCRIPT_BACKEND = /\.(?:js|mjs|cjs)$/i;
@@ -180,7 +182,11 @@ async function checkEntryAssets(root, entryRel) {
     if (!trimmed || /^(?:#|\/\/|https?:|data:|blob:|mailto:|\$\{|{{)/i.test(trimmed)) continue;
     const clean = trimmed.split(/[?#]/, 1)[0].trim();
     if (!clean) continue;
-    const rel = relative(root, resolve(entryDir, clean));
+    if (clean.startsWith("/__ponpoko/")) continue;
+    const targetPath = clean.startsWith("/")
+      ? resolve(root, clean.replace(/^\/+/, ""))
+      : resolve(entryDir, clean);
+    const rel = relative(root, targetPath);
     if (rel === ".." || rel.startsWith(`..${sep}`)) {
       throw new Error(`Entry asset leaves the bundle: ${trimmed}`);
     }
@@ -192,11 +198,68 @@ async function checkEntryAssets(root, entryRel) {
   }
 }
 
+function validateManifestPages(manifest) {
+  if (manifest.pages === undefined) return [];
+  if (!Array.isArray(manifest.pages)) throw new Error("Invalid manifest pages: must be an array");
+  if (manifest.pages.length === 0) return [];
+  if (manifest.pages.length > MAX_MANIFEST_PAGES) {
+    throw new Error(`Invalid manifest pages: at most ${MAX_MANIFEST_PAGES} pages are allowed`);
+  }
+  const pageKeys = ["id", "title", "entry", "summary", "status"];
+  const seenIds = new Set();
+  const readyPages = [];
+  for (const [index, page] of manifest.pages.entries()) {
+    if (!page || typeof page !== "object" || Array.isArray(page)) {
+      throw new Error(`Invalid manifest pages[${index}]: must be an object`);
+    }
+    for (const key of Object.keys(page)) {
+      if (!pageKeys.includes(key)) throw new Error(`Unknown manifest pages[${index}] field: ${key}`);
+    }
+    if (typeof page.id !== "string" || page.id.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.id)) {
+      throw new Error(`Invalid manifest pages[${index}].id`);
+    }
+    if (seenIds.has(page.id)) throw new Error(`Duplicate manifest page id: ${page.id}`);
+    seenIds.add(page.id);
+    if (typeof page.title !== "string" || !page.title.trim() || [...page.title.trim()].length > 120) {
+      throw new Error(`Invalid manifest pages[${index}].title`);
+    }
+    if (page.summary !== undefined && (typeof page.summary !== "string" || [...page.summary].length > MAX_PAGE_SUMMARY_LEN)) {
+      throw new Error(`Invalid manifest pages[${index}].summary`);
+    }
+    const status = page.status === undefined ? "ready" : page.status;
+    if (status !== "ready" && status !== "unbuilt") {
+      throw new Error(`Invalid manifest pages[${index}].status '${page.status}': must be 'ready' or 'unbuilt'`);
+    }
+    if (status === "ready") {
+      if (typeof page.entry !== "string" || !page.entry.trim() || !page.entry.toLowerCase().endsWith(".html")) {
+        throw new Error(`Ready page '${page.id}' entry must name an HTML file`);
+      }
+      checkBundlePath(page.entry, `pages[${index}].entry`);
+      readyPages.push({ index, id: page.id, entry: page.entry });
+    } else if (page.entry !== undefined) {
+      if (typeof page.entry !== "string") {
+        throw new Error(`Invalid manifest pages[${index}].entry`);
+      }
+      if (page.entry.length > 0) {
+        checkBundlePath(page.entry, "pages.entry");
+        if (!page.entry.toLowerCase().endsWith(".html")) {
+          throw new Error(`Unbuilt page '${page.id}' entry must name an HTML file`);
+        }
+      }
+    }
+  }
+  if (!readyPages.length) throw new Error("manifest.pages must contain at least one ready page");
+  if (readyPages[0].entry.trim() !== manifest.entry.trim()) {
+    throw new Error(`First ready page entry '${readyPages[0].entry}' must match manifest.entry '${manifest.entry}'`);
+  }
+  return readyPages;
+}
+
 export async function checkSurface(directory, { hostHello } = {}) {
   const root = await realpath(directory);
   const manifest = await bundleJson(root, "surface.json");
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("surface.json must contain an object");
-  const keys = ["id", "name", "version", "entry", "description", "contributes", "backend", "methods", "cli", "requires", "sandbox"];
+  const keys = ["id", "name", "version", "entry", "description", "contributes", "backend", "methods", "cli", "requires", "sandbox", "pages"];
   for (const key of Object.keys(manifest)) if (!keys.includes(key)) throw new Error(`Unknown manifest field: ${key}`);
   if (typeof manifest.id !== "string" || manifest.id.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(manifest.id) || manifest.id === "surfaces") throw new Error("Invalid or reserved surface id");
   for (const [key, max] of [["name", 64], ["version", 32]]) {
@@ -230,9 +293,14 @@ export async function checkSurface(directory, { hostHello } = {}) {
   const methods = manifest.methods === undefined ? [] : manifest.methods;
   if (!Array.isArray(methods) || methods.length > 64 || new Set(methods).size !== methods.length || methods.some(method => typeof method !== "string" || method.length > 64 || !/^[a-z0-9][a-z0-9_]*(?:\.[a-z0-9][a-z0-9_]*){1,3}$/.test(method))) throw new Error("Invalid backend methods");
   if (methods.length && !manifest.backend) throw new Error("Declared methods require a backend");
+  const readyPages = validateManifestPages(manifest);
   for (const [field, value] of paths) await checkBundleNode(root, value, field);
   if (manifest.backend) await checkBackendScript(root, manifest.backend);
   await checkEntryAssets(root, manifest.entry);
+  for (const page of readyPages) {
+    await checkBundleNode(root, page.entry, `pages[${page.index}].entry`);
+    if (page.entry !== manifest.entry) await checkEntryAssets(root, page.entry);
+  }
   let samples = 0;
   if (manifest.requires !== undefined && manifest.requires !== null) {
     if (typeof manifest.requires !== "object" || Array.isArray(manifest.requires) || Object.keys(manifest.requires).some(key => key !== "ai")) throw new Error("Unknown requires contract");

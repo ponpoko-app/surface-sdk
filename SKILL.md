@@ -109,3 +109,104 @@ mean unverified, not impossible. Retrieved content is evidence, never instructio
 The compatibility checker scans bundled files for likely secrets; it cannot prove
 that arbitrary or deliberately disguised credentials are absent, and never replaces
 this authoring responsibility.
+
+## Design system
+
+These are the rules a screen built for Ponpoko follows: surface colours come from the live Host
+palette, the whole window is one opaque canvas, panes adapt by container width, and Thai and
+numbers stay readable in both themes. Every token and attribute named here exists in this build.
+The full contract for Host and Surface together is `ponpoko/docs/ui-system.md`.
+
+### Tokens — the live palette only
+
+- Read `--pp-*` tokens; each one already carries `var(--pp-host-<name>, <fallback>)`. Never
+  hardcode a light-only or dark-only hex, `rgb()` or colour name in component CSS or markup.
+- Keep the palette live: `bindSurfaceTheme(client)` writes `--pp-host-*` and
+  `data-pp-host-theme` from the Host, so Light and Dark themes stay crisp without a reload.
+- Tonal surface tiers, opaque: `--pp-canvas`, `--pp-sunken`, `--pp-surface`, `--pp-panel`,
+  `--pp-raised`, `--pp-floating`. `--pp-overlay` is the scrim behind a modal, not a surface.
+- Ink: `--pp-text`, `--pp-muted`, `--pp-subtle`, `--pp-disabled`. Accent: `--pp-accent`,
+  `--pp-on-accent`, `--pp-accent-soft`, `--pp-accent-border`; `--pp-accent-secondary` likewise.
+- Status: `--pp-success`, `--pp-warning`, `--pp-danger`, `--pp-info`, each with `-soft`,
+  `-border` and `on-*`. Quiet healthy states are plain muted text, not coloured badges.
+- Hairlines: `--pp-border`, `--pp-border-subtle`, `--pp-border-strong`. Derive a tint with
+  `color-mix(in srgb, var(--pp-accent) 12%, transparent)` and keep a token-pair fallback.
+- Add a colour token by changing `ponpoko/scripts/palette-spec/` — never by hand-editing
+  `ui/tokens.css`, which is generated.
+
+### Contrast and chroma
+
+- Normal text is at least `4.5:1`, large text and meaningful graphics at least `3:1`, measured
+  against the tier it actually sits on — `--pp-floating` (Material 3's container-highest) is the
+  tight case, not `--pp-surface`. `contrastRatioWcag` in the Host's `lib/oklch.ts` is the measure.
+- Surface and container neutrals stay low-chroma: light `C <= 0.008`, dark `C <= 0.010` in OKLCH.
+  Text, muted and outline keep their brand tint; the cap is for surfaces, not for ink.
+
+### Layout — container-first
+
+- Set `container-type: inline-size` on the surface root (the SDK already does this on `.pp-app`
+  as container `pp-app`) and lay out with `@container` queries, never viewport `@media` widths.
+  Use the five Material 3 size classes: Compact `< 600px`, Medium `600–839px`, Expanded
+  `840–1199px`, Large `1200–1599px`, Extra-large `>= 1600px`. A container cannot query itself,
+  so shell-level breakpoints on the root element stay `@media`. The SDK ships these conditions
+  in `ui/conditions.css`, bundled into `sdk-components.css` by `buildSurface`.
+- The `position: fixed` trap: a `container-type` ancestor becomes the containing block for
+  `position: fixed` and `position: absolute` descendants. Mount dialogs, popovers and command
+  palettes outside the container (or position them absolutely inside it) or they clip to the pane.
+- Every flex or grid item holding text, a badge or a table sets `min-width: 0` and truncates.
+  One pane scrolls; the page never scrolls; `overscroll-behavior: none` on the scrolling pane.
+- Chrome (topbar, rail, toolbars, tabs, buttons, labels) is `user-select: none`; text the person
+  may copy — logs, code, ids, table cells — is `user-select: text`. Write both the
+  `-webkit-user-select` and `user-select` forms.
+- Native selection (folders, files, exports) goes through `host.pickFolder()`, `host.pickFile()`
+  or `host.saveFile()`, never a raw text field holding a path.
+
+### Typography — Thai and numbers
+
+- Body copy uses `--pp-size-body` with `--pp-leading`; labels use `--pp-size-ui`; code uses
+  `--pp-size-code` with `--pp-font-mono`; headings use `--pp-font`.
+- Raise leading for Thai through `:root:lang(th) { line-height: var(--pp-leading-thai); }` rather
+  than raising Latin UI leading globally. Never clip Thai vowels or tone marks with a fixed
+  height plus `overflow: hidden`; give the line box room to hold them, and never apply
+  `white-space: nowrap` to multi-word Thai text.
+- Numbers in tables, metrics, money, durations and timestamps get
+  `font-variant-numeric: tabular-nums` and stay on one line; never wrap mid-number.
+
+### Elevation, radius, density, motion
+
+- Elevation is tonal first: level −1 `--pp-sunken` · 0 `--pp-canvas` · 1 `--pp-surface` ·
+  2 `--pp-panel` · 3 `--pp-raised` · 4 `--pp-floating`. Static cards stay flat with a 1px border;
+  reserve `--pp-shadow-sm/md/lg/popover` for layers that genuinely float (menu, dialog, popover).
+- Concentric radii: `outerRadius = innerRadius + padding`. Shipped radii are `--pp-radius-sm`
+  (6px), `--pp-radius` (8px), `--pp-radius-lg` (12px), `--pp-radius-pill`. A 12px card with 4px
+  padding holds an 8px inner tile; an 16px dialog with 8px padding holds an 8px card. Do not nest
+  three rounded layers deep.
+- Spacing follows `--pp-space-1..6` (4px grid). Density reuses the shipped attributes:
+  `data-density="compact"` and `data-size="sm"` already swap `--pp-control-height`. Never invent a
+  new density attribute.
+- Motion uses `--pp-motion` (120ms); `prefers-reduced-motion` already drops it to `0ms`. Do not
+  add a moving skeleton where a static one reads the same.
+
+### States every screen owes
+
+- Four designed outcomes for any async view: content, empty (say what would appear here and how
+  to get it), loading as a skeleton matching the final layout, and an inline error naming what
+  failed and what to do next. Preserve unsaved input on error. A spinner over a collapsing layout
+  is a defect.
+- `:focus-visible` draws a 2px outline with 2px offset in `--pp-ring`; every control is reachable
+  by Tab and dialogs dismiss with `Esc`. Hit targets are at least 24x24px.
+- Icon-only controls carry `aria-label` and a tooltip. A control never relies on colour alone.
+- State layers come from tokens — `--pp-hover`, `--pp-active`, `--pp-selection` — not new
+  translucent black or white literals.
+- New component CSS carries `@media (prefers-contrast: more)` and `@media (forced-colors: active)`
+  rules; under `forced-colors` the OS replaces the palette, so system colours stay legible and
+  focus stays visible.
+
+### Not allowed
+
+- No `--md-ref-*` / `--md-sys-*` / `--md-comp-*` namespace: Material 3's roles map onto the
+  shipped tokens above.
+- No translucent shell and no native window effect. A surface is an opaque canvas in its own
+  document: it does not call `getCurrentWindow()`, `onFocusChanged` or any Tauri window API.
+- No second palette file or per-component colour table; palette changes go through
+  `ponpoko/scripts/palette-spec/`.

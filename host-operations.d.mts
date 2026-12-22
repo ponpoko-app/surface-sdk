@@ -9,6 +9,17 @@ type Checked<Operations extends PropertyKey, Map extends Record<Operations, [unk
 type WorkId = { work_id: string };
 type ProtocolInfo = { protocol: 1; host_version: string; identity: string; contracts: Record<string, { version: number; schema_sha256: string }> };
 
+export interface PageContextSnapshot {
+  context: Record<string, unknown>;
+  pageId: string | null;
+  params: Record<string, unknown> | null;
+}
+
+export interface PageNavigateResult {
+  ok: boolean;
+  pageId: string;
+}
+
 export interface HostOperations {
   "host.platform": Checked<PlatformOperation, {
     "research.search": [SearchRequest, SearchResponse];
@@ -43,5 +54,8 @@ export interface HostOperations {
     "backend.call": [{ method: string; params?: unknown; timeout_ms?: number; idle_timeout_ms?: number }, unknown];
     "backend.cancel": [{ request_id: string }, { cancelled: boolean }];
     "log.write": [{ level?: "debug" | "info" | "warn" | "error"; message: string; detail?: unknown }, { ok: boolean }];
+    "page.context.get": [undefined, PageContextSnapshot];
+    "page.context.set": [{ patch: Record<string, unknown>; replace?: boolean }, Record<string, unknown>];
+    "page.navigate": [{ pageId: string; params?: Record<string, unknown> }, PageNavigateResult];
   }>;
 }

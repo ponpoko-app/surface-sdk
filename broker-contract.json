@@ -34,7 +34,10 @@
       "tool.paste",
       "backend.call",
       "backend.cancel",
-      "log.write"
+      "log.write",
+      "page.context.get",
+      "page.context.set",
+      "page.navigate"
     ]
   },
   "errors": [

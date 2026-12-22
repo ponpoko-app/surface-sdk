@@ -57,6 +57,7 @@
     "./tokens.css": "./ui/tokens.css",
     "./components.css": "./ui/components.css",
     "./ui/blueprints.css": "./ui/blueprints.css",
+    "./ui/conditions.css": "./ui/conditions.css",
     "./blueprints/catalog.json": "./blueprints/catalog.json",
     "./ai-contract.json": "./ai-contract.json",
     "./broker-contract.json": "./broker-contract.json"

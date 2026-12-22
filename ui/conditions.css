@@ -1,0 +1,119 @@
+:root {
+  --pp-focus: var(--pp-ring);
+}
+
+.pp-app {
+  container-type: inline-size;
+  container-name: pp-app;
+}
+
+@container pp-app (max-width: 56rem) {
+  .pp-split,
+  .pp-split[data-sidebar-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pp-split > .pp-sidebar {
+    display: grid;
+    order: -1;
+  }
+  .pp-split[data-sidebar-collapsed="true"] > .pp-sidebar {
+    display: none;
+  }
+}
+
+@container pp-app (max-width: 40rem) {
+  .pp-shell {
+    padding: var(--pp-space-4) var(--pp-space-3);
+  }
+  .pp-topbar {
+    align-items: flex-start;
+  }
+  .pp-list-item {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-width: 3px;
+  }
+
+  .pp-button,
+  .pp-input,
+  .pp-icon-button,
+  .pp-control-box,
+  .pp-segmented,
+  .pp-card,
+  .pp-chip,
+  .pp-banner,
+  .pp-list-item,
+  .pp-tooltip,
+  .pp-tooltip[popover] {
+    border-color: var(--pp-border-strong);
+  }
+
+  .pp-empty p,
+  .pp-stat-sub,
+  .pp-status,
+  .pp-badge,
+  .pp-pane-title,
+  .pp-section-header {
+    color: var(--pp-text);
+  }
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .pp-button,
+  .pp-input,
+  .pp-icon-button,
+  .pp-control-box,
+  .pp-segmented,
+  .pp-card,
+  .pp-banner,
+  .pp-chip,
+  .pp-badge,
+  .pp-tooltip,
+  .pp-tooltip[popover] {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+
+  .pp-button[data-variant="primary"],
+  .pp-button[aria-pressed="true"],
+  .pp-segmented > button[aria-pressed="true"],
+  .pp-segmented > button[aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .pp-sidebar,
+  .pp-pane-body,
+  .pp-app-topbar,
+  .pp-app-statusbar,
+  .pp-list-item,
+  .pp-table th,
+  .pp-table td {
+    border-color: CanvasText;
+  }
+
+  .pp-skeleton {
+    background: GrayText;
+    animation: none;
+  }
+
+  .pp-check > input[type="checkbox"],
+  .pp-check > input[type="radio"] {
+    accent-color: Highlight;
+  }
+
+  .pp-drawer-scrim {
+    background: Canvas;
+  }
+}

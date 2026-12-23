@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "sdk": "@ponpoko-app/surface-sdk",
   "description": "Six ready-to-scaffold desktop app-shell blueprints. Each directory ships index.html, main.ts and surface.css pre-wired with semantic slots, mountSurface, bindAppLayout, a crisp .pp-pane-header and a <dialog class=\"pp-dialog\"> modal slot.",
   "stylesheet": "@ponpoko-app/surface-sdk/ui/blueprints.css",
@@ -8,14 +8,39 @@
       "id": "three-pane-inspector",
       "name": "Three-pane inspector",
       "summary": "Topbar, collapsible 232px navigation sidebar, fluid workspace and a 310px inspector, plus a 26px statusbar.",
-      "examples": ["Mail and messaging clients", "Note and document managers", "Issue trackers", "Asset browsers"],
+      "examples": [
+        "Mail and messaging clients",
+        "Note and document managers",
+        "Issue trackers",
+        "Asset browsers"
+      ],
       "chooseWhen": "Users browse a collection, work on one item in the middle and inspect or edit its properties on the right without losing the list.",
       "slots": [
-        { "name": "topbar", "selector": ".pp-app-topbar", "role": "App title, primary actions, sidebar/inspector toggles" },
-        { "name": "sidebar", "selector": ".pp-sidebar", "role": "Navigation list of .pp-nav-item entries" },
-        { "name": "main", "selector": ".pp-main", "role": "Workspace pane with .pp-pane-header and .pp-pane-body" },
-        { "name": "inspector", "selector": ".pp-inspector", "role": "Properties, metadata and secondary actions" },
-        { "name": "statusbar", "selector": ".pp-app-statusbar", "role": "Connection state, counts and hints" }
+        {
+          "name": "topbar",
+          "selector": ".pp-app-topbar",
+          "role": "App title, primary actions, sidebar/inspector toggles"
+        },
+        {
+          "name": "sidebar",
+          "selector": ".pp-sidebar",
+          "role": "Navigation list of .pp-nav-item entries"
+        },
+        {
+          "name": "main",
+          "selector": ".pp-main",
+          "role": "Workspace pane with .pp-pane-header and .pp-pane-body"
+        },
+        {
+          "name": "inspector",
+          "selector": ".pp-inspector",
+          "role": "Properties, metadata and secondary actions"
+        },
+        {
+          "name": "statusbar",
+          "selector": ".pp-app-statusbar",
+          "role": "Connection state, counts and hints"
+        }
       ],
       "progressiveDisclosure": "Start with the workspace only. Add the inspector when an item has more than three editable properties, and add the sidebar once there are more than five top-level destinations. Both panes collapse at <=1040px and are hidden at <=720px."
     },
@@ -23,12 +48,29 @@
       "id": "master-detail",
       "name": "Master detail",
       "summary": "Topbar, 300px master list and a fluid detail/editor pane.",
-      "examples": ["Contact and CRM records", "Settings and preference editors", "Ticket and case review", "Recipe and catalog editors"],
+      "examples": [
+        "Contact and CRM records",
+        "Settings and preference editors",
+        "Ticket and case review",
+        "Recipe and catalog editors"
+      ],
       "chooseWhen": "The list is the primary navigation and the detail view is a full editor rather than a property panel.",
       "slots": [
-        { "name": "topbar", "selector": ".pp-app-topbar", "role": "App title, search and primary actions" },
-        { "name": "master", "selector": ".pp-master", "role": "Scrollable record list with selection state" },
-        { "name": "detail", "selector": ".pp-detail", "role": "Selected record editor with .pp-section-header groups" }
+        {
+          "name": "topbar",
+          "selector": ".pp-app-topbar",
+          "role": "App title, search and primary actions"
+        },
+        {
+          "name": "master",
+          "selector": ".pp-master",
+          "role": "Scrollable record list with selection state"
+        },
+        {
+          "name": "detail",
+          "selector": ".pp-detail",
+          "role": "Selected record editor with .pp-section-header groups"
+        }
       ],
       "progressiveDisclosure": "Keep the master list to one line per record. Move secondary fields into .pp-section-header groups inside the detail pane instead of adding a third column; the master list collapses at <=1040px."
     },
@@ -36,14 +78,39 @@
       "id": "workbench-canvas",
       "name": "Workbench canvas",
       "summary": "Topbar, 52px icon tool rail, main stage, 280px properties pane and an optional bottom drawer.",
-      "examples": ["Image and video editors", "Diagram and whiteboard tools", "Map and timeline editors", "Design canvases"],
+      "examples": [
+        "Image and video editors",
+        "Diagram and whiteboard tools",
+        "Map and timeline editors",
+        "Design canvases"
+      ],
       "chooseWhen": "The center stage is a canvas or preview that must stay as large as possible while tools and properties stay one click away.",
       "slots": [
-        { "name": "topbar", "selector": ".pp-app-topbar", "role": "Document title, undo/redo and export actions" },
-        { "name": "rail", "selector": ".pp-tool-rail", "role": "Icon-only tool selection with aria-pressed state" },
-        { "name": "stage", "selector": ".pp-stage", "role": "Canvas, preview or timeline surface" },
-        { "name": "props", "selector": ".pp-props", "role": "Properties for the current selection" },
-        { "name": "drawer", "selector": ".pp-drawer", "role": "Optional bottom drawer for layers, logs or assets" }
+        {
+          "name": "topbar",
+          "selector": ".pp-app-topbar",
+          "role": "Document title, undo/redo and export actions"
+        },
+        {
+          "name": "rail",
+          "selector": ".pp-tool-rail",
+          "role": "Icon-only tool selection with aria-pressed state"
+        },
+        {
+          "name": "stage",
+          "selector": ".pp-stage",
+          "role": "Canvas, preview or timeline surface"
+        },
+        {
+          "name": "props",
+          "selector": ".pp-props",
+          "role": "Properties for the current selection"
+        },
+        {
+          "name": "drawer",
+          "selector": ".pp-drawer",
+          "role": "Optional bottom drawer for layers, logs or assets"
+        }
       ],
       "progressiveDisclosure": "Show the properties pane only when something is selected. Keep the bottom drawer closed by default and open it from a topbar toggle; the properties pane collapses at <=1040px."
     },
@@ -51,14 +118,39 @@
       "id": "data-grid-ops",
       "name": "Data grid ops",
       "summary": "Topbar, single-row KPI strip, full-bleed sticky-header table and a slide-over right drawer.",
-      "examples": ["Order and invoice operations", "Inventory and stock control", "Log and audit explorers", "Fleet and job monitors"],
+      "examples": [
+        "Order and invoice operations",
+        "Inventory and stock control",
+        "Log and audit explorers",
+        "Fleet and job monitors"
+      ],
       "chooseWhen": "Operators scan and act on many rows at once and need aggregate metrics above the table plus a detail drawer on demand.",
       "slots": [
-        { "name": "topbar", "selector": ".pp-app-topbar", "role": "Filters, search and bulk actions" },
-        { "name": "kpi", "selector": ".pp-kpi-strip", "role": "Single-row hairline-divided metrics" },
-        { "name": "grid", "selector": ".pp-grid", "role": "Sticky-header table with row selection" },
-        { "name": "drawer", "selector": ".pp-drawer", "role": "Slide-over detail for the selected row" },
-        { "name": "statusbar", "selector": ".pp-app-statusbar", "role": "Row counts, selection summary and sync state" }
+        {
+          "name": "topbar",
+          "selector": ".pp-app-topbar",
+          "role": "Filters, search and bulk actions"
+        },
+        {
+          "name": "kpi",
+          "selector": ".pp-kpi-strip",
+          "role": "Single-row hairline-divided metrics"
+        },
+        {
+          "name": "grid",
+          "selector": ".pp-grid",
+          "role": "Sticky-header table with row selection"
+        },
+        {
+          "name": "drawer",
+          "selector": ".pp-drawer",
+          "role": "Slide-over detail for the selected row"
+        },
+        {
+          "name": "statusbar",
+          "selector": ".pp-app-statusbar",
+          "role": "Row counts, selection summary and sync state"
+        }
       ],
       "progressiveDisclosure": "Keep the KPI strip to four metrics or fewer. Open the drawer only for a selected row; at <=720px the drawer becomes full width so the table stays readable."
     },
@@ -66,12 +158,29 @@
       "id": "command-workspace",
       "name": "Command workspace",
       "summary": "Full-height 240px sidebar reaching the top edge, plus a right column with a tab/breadcrumb bar and a focused document stage.",
-      "examples": ["Terminal and console tools", "AI chat and agent workspaces", "Code and query editors", "Runbook and script runners"],
+      "examples": [
+        "Terminal and console tools",
+        "AI chat and agent workspaces",
+        "Code and query editors",
+        "Runbook and script runners"
+      ],
       "chooseWhen": "The sidebar is a persistent command or session list and the main column is a single focused document with tabs.",
       "slots": [
-        { "name": "sidebar", "selector": ".pp-sidebar", "role": "Sessions, commands or workspaces reaching the top edge" },
-        { "name": "topbar", "selector": ".pp-main > .pp-app-topbar", "role": "Tab and breadcrumb bar for the active document" },
-        { "name": "stage", "selector": ".pp-stage", "role": "Focused document, transcript or editor" }
+        {
+          "name": "sidebar",
+          "selector": ".pp-sidebar",
+          "role": "Sessions, commands or workspaces reaching the top edge"
+        },
+        {
+          "name": "topbar",
+          "selector": ".pp-main > .pp-app-topbar",
+          "role": "Tab and breadcrumb bar for the active document"
+        },
+        {
+          "name": "stage",
+          "selector": ".pp-stage",
+          "role": "Focused document, transcript or editor"
+        }
       ],
       "progressiveDisclosure": "Keep one active document per tab. Push history and secondary output into the document stage rather than adding panes; the sidebar collapses at <=1040px."
     },
@@ -79,13 +188,34 @@
       "id": "focused-utility",
       "name": "Focused utility",
       "summary": "Topbar, single-pane work stage, collapsible right history drawer and a bottom action bar.",
-      "examples": ["Converters and formatters", "Import and export wizards", "Quick capture tools", "Single-task utilities"],
+      "examples": [
+        "Converters and formatters",
+        "Import and export wizards",
+        "Quick capture tools",
+        "Single-task utilities"
+      ],
       "chooseWhen": "The surface does one job. The user fills a form or runs one action, with history available but never in the way.",
       "slots": [
-        { "name": "topbar", "selector": ".pp-app-topbar", "role": "Title and history toggle" },
-        { "name": "stage", "selector": ".pp-stage", "role": "The single focused work form" },
-        { "name": "history", "selector": ".pp-history", "role": "Collapsible recent-runs drawer" },
-        { "name": "actions", "selector": ".pp-actions", "role": "Bottom action bar with the primary commit button" }
+        {
+          "name": "topbar",
+          "selector": ".pp-app-topbar",
+          "role": "Title and history toggle"
+        },
+        {
+          "name": "stage",
+          "selector": ".pp-stage",
+          "role": "The single focused work form"
+        },
+        {
+          "name": "history",
+          "selector": ".pp-history",
+          "role": "Collapsible recent-runs drawer"
+        },
+        {
+          "name": "actions",
+          "selector": ".pp-actions",
+          "role": "Bottom action bar with the primary commit button"
+        }
       ],
       "progressiveDisclosure": "Ship the stage and the action bar first. The history drawer stays closed until the user has run the action at least once; it collapses at <=1040px."
     }

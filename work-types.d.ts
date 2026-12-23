@@ -78,6 +78,8 @@ export interface WorkLifecycle {
 
 export interface WorkBrief {
   user_request: string;
+  /** The request that started the work; stays stable across `work-improve` rounds. */
+  original_request?: string;
   acceptance: string[];
   appended_acceptance: string[];
   references: string[];
@@ -94,6 +96,7 @@ export interface WorkDurability {
 
 export interface WorkUsage {
   rounds: number;
+  baseline_rounds?: number;
   elapsed_ms: number;
   output_bytes: number;
   usage: unknown | null;
@@ -180,7 +183,19 @@ export interface CreationHandoff {
   preview_digest: string;
 }
 
+export interface WorkRoundSummary {
+  number: number;
+  kind: "initial" | "improvement";
+  request: string;
+  summary: string | null;
+  turn_count: number;
+  tool_count: number;
+  steer_count: number;
+}
+
 export interface WorkSnapshot {
+  round_count?: number;
+  round_summaries?: WorkRoundSummary[] | null;
   source_space?: SourceSpace | null;
   creation_preview?: CreationPreview | null;
   creation_handoff?: CreationHandoff | null;

@@ -70,36 +70,36 @@
       "workflows": [
         {
           "automatic": false,
-          "bytes": 2521,
+          "bytes": 2858,
           "path": ".github/workflows/surface-build.yml",
           "purpose": "build",
-          "sha256": "aa0c7ae06cdcb02abbd106b0337b3b3d46fe2c90f8b67576dd890264f75e32e6",
+          "sha256": "ce1a63482b204dd63c93587833e2a2a1969980f17f011a7bf3512a31f1c8444e",
           "triggers": [
             "workflow_dispatch"
           ]
         },
         {
           "automatic": false,
-          "bytes": 1556,
+          "bytes": 1893,
           "path": ".github/workflows/surface-check.yml",
           "purpose": "checks",
-          "sha256": "ac770685561a131dd0e1bcc7db42eed56c919bcacf9c1ac1f666cd3c2d14a435",
+          "sha256": "0c1a8d2400ac55cf84f37c050631eaa35e9288c30e8beb015ff33d8f7739df5e",
           "triggers": [
             "workflow_dispatch"
           ]
         },
         {
           "automatic": false,
-          "bytes": 5960,
+          "bytes": 6438,
           "path": ".github/workflows/surface-release.yml",
           "purpose": "release",
-          "sha256": "d2f7d551429717bf9d415d5d3e830b9d73acc4149a2543d02da1fb5af3abf0ed",
+          "sha256": "b72da036aff9a72b336d3731ad24c6b4d85eac5c134da8ef4cb47d3d756e2823",
           "triggers": [
             "workflow_dispatch"
           ]
         }
       ],
-      "digest": "5b940d07905e4516f5d74f14aded5ee704f4769fd5c685274c55acbe2a54a568"
+      "digest": "9b6e6ea18fc706f56985d35df19efc49c384af891df9847b741d62bef9fad360"
     },
     "private_source_ci": {
       "automatic_workflows": [],
@@ -171,36 +171,36 @@
       "workflows": [
         {
           "automatic": false,
-          "bytes": 2521,
+          "bytes": 2858,
           "path": ".github/workflows/surface-build.yml",
           "purpose": "build",
-          "sha256": "aa0c7ae06cdcb02abbd106b0337b3b3d46fe2c90f8b67576dd890264f75e32e6",
+          "sha256": "ce1a63482b204dd63c93587833e2a2a1969980f17f011a7bf3512a31f1c8444e",
           "triggers": [
             "workflow_dispatch"
           ]
         },
         {
           "automatic": false,
-          "bytes": 1556,
+          "bytes": 1893,
           "path": ".github/workflows/surface-check.yml",
           "purpose": "checks",
-          "sha256": "ac770685561a131dd0e1bcc7db42eed56c919bcacf9c1ac1f666cd3c2d14a435",
+          "sha256": "0c1a8d2400ac55cf84f37c050631eaa35e9288c30e8beb015ff33d8f7739df5e",
           "triggers": [
             "workflow_dispatch"
           ]
         },
         {
           "automatic": false,
-          "bytes": 5960,
+          "bytes": 6438,
           "path": ".github/workflows/surface-release.yml",
           "purpose": "release",
-          "sha256": "d2f7d551429717bf9d415d5d3e830b9d73acc4149a2543d02da1fb5af3abf0ed",
+          "sha256": "b72da036aff9a72b336d3731ad24c6b4d85eac5c134da8ef4cb47d3d756e2823",
           "triggers": [
             "workflow_dispatch"
           ]
         }
       ],
-      "digest": "2061be7a190b3ef182828d61d00fea93900f9d9377594766fa12ab4363408261"
+      "digest": "d6c8a14783070f476d941e55e74503f19ef3d916dd8848c5695903956bff6c0d"
     },
     "local_only": {
       "automatic_workflows": [],

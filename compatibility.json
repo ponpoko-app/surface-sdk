@@ -138,7 +138,7 @@
     "examples/hello/sdk/theme.mjs": "e96e3fcc4f0fbf1646dc029ed0acdb2bfcdfbaf0dc8328ff8b2fbeb562926a54",
     "examples/hello/sdk/storage.mjs": "dcc8f58fda28f35ea7a5840e4b418a1c1b184b02488baf515a5352185af62e58",
     "examples/hello/sdk/ui/index.mjs": "a2a4006ecb3696f85baa9190d8edbad245c2581804c91e2b95f0966a36cfbb23",
-    "work-types.d.ts": "d5140f4d3e8a69a31325a4bc708b8c30cf8bb4ce49abbffd8c97aeea2f5a2634",
+    "work-types.d.ts": "6f24a94ec46159435c6983e1f830b140c32cc9ae94c0a8d7d4a3a16748fe06bd",
     "work-git.d.ts": "0b9315df869426fc7e51ffc4202434eec2863d59673deb145daf2a5f62c6adf4",
     "work-layout.d.ts": "82072815bae4286079cc79d622b32a59c8e149ad9048ad17a7fc89f639d28e02",
     "platform-types.d.ts": "a67d5b06efdb7e74cae52633a0f828e80c3762f796ab35aa74f6ee572e797227"

@@ -172,6 +172,8 @@ export interface SourceSpace {
   source_path: string;
   original_source: string | null;
   preview_id: string | null;
+  preview_count?: number;
+  installed_unchanged?: boolean;
   phase: "draft" | "pending_restart" | "done";
   reason?: SourceSpaceReason;
   kept?: boolean;
@@ -209,6 +211,7 @@ export interface WorkSnapshot {
   round_count?: number;
   round_summaries?: WorkRoundSummary[] | null;
   source_space?: SourceSpace | null;
+  continued_from_work_id?: string | null;
   creation_preview?: CreationPreview | null;
   creation_handoff?: CreationHandoff | null;
   input_request?: WorkInputRequest | null;

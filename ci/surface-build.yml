@@ -82,12 +82,12 @@ jobs:
 
       - name: bundle contract
         shell: bash
-        run: test -f dist/surface.json
+        run: test -f .ponpoko-build/surface.json
 
       - name: draft bundle artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surface-draft-${{ matrix.target }}
-          path: dist
+          path: .ponpoko-build
           retention-days: 14
           if-no-files-found: error

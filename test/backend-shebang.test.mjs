@@ -51,7 +51,7 @@ test("buildSurface prepends a bun shebang and marks JS backends executable", asy
     await writeFile(join(directory, "main.ts"), "export const ready = true;\n");
     await writeFile(join(directory, "backend.ts"), "console.log('backend');\n");
     runBunBuildSurface(directory, { backends: ["backend.ts"] });
-    const output = join(directory, "dist", "backend.js");
+    const output = join(directory, ".ponpoko-build", "backend.js");
     const text = await readFile(output, "utf8");
     assert.ok(text.startsWith("#!/usr/bin/env bun\n"), text.slice(0, 40));
     assert.equal(text.split("\n").filter(line => line.startsWith("#!")).length, 1);
@@ -73,7 +73,7 @@ test("buildSurface keeps an existing shebang without duplicating it", async () =
     await writeFile(join(directory, "main.ts"), "export const ready = true;\n");
     await writeFile(join(directory, "backend.ts"), "#!/usr/bin/env bun\nconsole.log('backend');\n");
     runBunBuildSurface(directory, { backends: ["backend.ts"] });
-    const text = await readFile(join(directory, "dist", "backend.js"), "utf8");
+    const text = await readFile(join(directory, ".ponpoko-build", "backend.js"), "utf8");
     assert.equal(text.split("\n").filter(line => line.startsWith("#!")).length, 1);
     assert.ok(text.startsWith("#!/usr/bin/env bun\n"));
   });

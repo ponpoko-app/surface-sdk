@@ -10,13 +10,13 @@ export type WorkStatus =
   | "failed"
   | "completed";
 
-export type WorkPhase =
-  | "understand"
-  | "design"
-  | "build"
-  | "install"
-  | "try"
-  | "repair"
+export type WorkPhase = "plan" | "build" | "check" | "polish" | "deliver";
+
+export type WorkNextAction =
+  | "propose_layout"
+  | "build_surface"
+  | "check_surface"
+  | "polish_css"
   | "deliver";
 
 export type EvidenceKind = "suite" | "play" | "replay" | "inspect" | "fault" | "acceptance";
@@ -73,6 +73,7 @@ export interface WorkLifecycle {
   human_message: string | null;
   resumable: boolean;
   current_phase: WorkPhase | null;
+  next_action?: WorkNextAction | null;
   active_operation: string | null;
 }
 
@@ -155,6 +156,15 @@ export interface WorkInputRequest {
   };
 }
 
+export type SourceSpaceReason =
+  | "preparing"
+  | "editing"
+  | "preview"
+  | "pending"
+  | "applied"
+  | "discarded"
+  | "kept";
+
 export interface SourceSpace {
   id: string;
   work_id: string;
@@ -162,7 +172,9 @@ export interface SourceSpace {
   source_path: string;
   original_source: string | null;
   preview_id: string | null;
-  phase: "preparing" | "editing" | "preview" | "pending" | "applied" | "discarded" | "kept";
+  phase: "draft" | "pending_restart" | "done";
+  reason?: SourceSpaceReason;
+  kept?: boolean;
 }
 
 export interface CreationPreview {

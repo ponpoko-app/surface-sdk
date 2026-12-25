@@ -178,14 +178,14 @@ test("buildSurface({ pages }) builds isolated per-page bundles without root inde
       ],
     });
 
-    const researchJs = await readFile(join(directory, "dist", "pages", "research", "main.js"), "utf8");
-    const compareJs = await readFile(join(directory, "dist", "pages", "compare", "bundle.js"), "utf8");
+    const researchJs = await readFile(join(directory, ".ponpoko-build", "pages", "research", "main.js"), "utf8");
+    const compareJs = await readFile(join(directory, ".ponpoko-build", "pages", "compare", "bundle.js"), "utf8");
     assert.match(researchJs, /RESEARCH_ONLY_MARKER/);
     assert.doesNotMatch(researchJs, /COMPARE_ONLY_MARKER/);
     assert.match(compareJs, /COMPARE_ONLY_MARKER/);
     assert.doesNotMatch(compareJs, /RESEARCH_ONLY_MARKER/);
 
-    const report = await checkSurface(join(directory, "dist"));
+    const report = await checkSurface(join(directory, ".ponpoko-build"));
     assert.equal(report.status, "offline_contract_verified");
     assert.equal(report.surface_id, "multi-build-surface");
 

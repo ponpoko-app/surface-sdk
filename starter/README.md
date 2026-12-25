@@ -14,10 +14,10 @@ be created (`stale_view` / `host_unavailable`) and `storage` then falls back to 
 - Run `bun install --frozen-lockfile --ignore-scripts` and `bun run build`.
   The SDK tarball under `vendor/` is part of the source. Keep it with `bun.lock`.
   Run `bun add` explicitly when adding dependencies. Local builds use Bun.
-- Run `npx ponpoko-surface check dist` for the offline bundle check.
-- Install `dist/` with `install_surface` (or `build_surface(install: true)`) and inspect the open surface.
-  Include `dist/ponpoko-sdk-license.txt` when distributing the bundle.
-  Keep `node_modules/` and `dist/` out of source control.
+- Run `npx ponpoko-surface check .ponpoko-build` for the offline bundle check.
+- Install `.ponpoko-build/` with `install_surface` (or `build_surface(install: true)`) and inspect the open surface.
+  Include `.ponpoko-build/ponpoko-sdk-license.txt` when distributing the bundle.
+  Keep `node_modules/` and `.ponpoko-build/` out of source control.
 
 Cmd/Ctrl+K opens the Host surface switcher. Cmd/Ctrl+0 toggles Home and Studio. Cmd/Ctrl+1–9 selects a Host favorite.
 Use Cmd/Ctrl+Alt+1–9 for local tabs. The desktop captures its reserved shortcuts

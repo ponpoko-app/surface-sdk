@@ -9,10 +9,10 @@ lockfile into every new source folder. Existing surfaces can keep their builder.
 
 Edit `index.html` and `main.ts` for your workflow. Keep one navigation contribution
 in `surface.json`. Run `bun install --frozen-lockfile --ignore-scripts` and
-`bun run build`. Add a test script for your workflow. Install `dist/` in Ponpoko.
+`bun run build`. Add a test script for your workflow. Install `.ponpoko-build/` in Ponpoko.
 The build includes the browser code and an optional `surface.css`, and accepts explicit extra assets and Bun backend
 entrypoints through `buildSurface({ assets, backends })`. Run
-`npx ponpoko-surface check dist` for an offline check of the manifest, bundle
+`npx ponpoko-surface check .ponpoko-build` for an offline check of the manifest, bundle
 files, credential guard and declared AI contract. Installation, inference and
 visual behavior need separate evidence.
 
@@ -31,10 +31,10 @@ await buildSurface({ executables: { backend: "target/release/notes-backend" } })
 
 The surface owns compilation. The builder copies each program to the declared
 path, makes it executable on Unix, and carries an input `.exe` suffix into the
-staged manifest. It validates the full staged bundle before replacing `dist/`.
+staged manifest. It validates the full staged bundle before replacing `.ponpoko-build/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.8.1`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.9.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -216,7 +216,7 @@ ink, type and accent in its own stylesheet. To run either, create fresh source
 in Ponpoko and overlay the matching folder under `examples/`. Set
 `styles: ["tokens", "components"]` in `build.mjs` and add a `test` script
 using `bun test`. For Dispatch, enable Host AI with text input and output.
-Run `build_surface`, install `dist/` and run the suite with demonstration data.
+Run `build_surface`, install `.ponpoko-build/` and run the suite with demonstration data.
 
 ## Host AI
 
@@ -303,7 +303,7 @@ trimmed safely on character boundaries.
 
 The SDK code and documentation shipped in the npm package, including the
 starter, use the MIT License. The SDK builder puts its notice at
-`dist/ponpoko-sdk-license.txt` for distribution alongside the bundled SDK.
+`.ponpoko-build/ponpoko-sdk-license.txt` for distribution alongside the bundled SDK.
 Keep that notice when distributing the bundle. Surface authors can choose
 terms for their own code.
 

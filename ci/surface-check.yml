@@ -52,7 +52,7 @@ jobs:
 
       - name: bundle contract
         shell: bash
-        run: test -f dist/surface.json
+        run: test -f .ponpoko-build/surface.json
 
   windows-tests:
     if: github.event_name == 'workflow_dispatch' && inputs.run_windows

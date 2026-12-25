@@ -62,7 +62,7 @@ test("buildSurface stages the conditions rules into sdk-components.css", async (
     const buildModuleUrl = pathToFileURL(join(sdkRoot, "build.mjs")).href;
     const script = `import { buildSurface } from ${JSON.stringify(buildModuleUrl)}; await buildSurface({ styles: ["tokens", "components"] });`;
     execFileSync(bunBin, ["-e", script], { cwd: directory, stdio: "pipe", timeout: 30_000 });
-    const staged = await readFile(join(directory, "dist/sdk-components.css"), "utf8");
+    const staged = await readFile(join(directory, ".ponpoko-build/sdk-components.css"), "utf8");
     assert.match(staged, /--pp-focus:\s*var\(--pp-ring\)/);
     assert.match(staged, /container-type:\s*inline-size/);
     assert.match(staged, /@media\s*\(prefers-contrast:\s*more\)/);

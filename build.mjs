@@ -128,7 +128,7 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
 
   if (await access(".ponpoko-scaffold.json").then(() => true, () => false)) assets = [...assets, ".ponpoko-scaffold.json"];
   if (await lstat("surface.css").catch(error => { if (error.code !== "ENOENT") throw error; })) assets = [...assets, "surface.css"];
-  const stage = await mkdtemp(".ponpoko-build-");
+  const stage = await mkdtemp(".ponpoko-stage-");
   try {
     const stagedManifest = join(stage, "surface.json");
     await writeFile(stagedManifest, manifestText);
@@ -182,7 +182,7 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
       await writeFile(stagedManifest, JSON.stringify(manifest, null, 2) + "\n");
     }
     await checkSurface(stage);
-    await replaceDist(stage);
+    await replaceBuild(stage);
   } finally {
     await rm(stage, { force: true, recursive: true });
   }
@@ -207,22 +207,22 @@ async function stageExecutable(stage, program, kind, source) {
   if (process.platform !== "win32") await chmod(output, 0o755);
 }
 
-async function replaceDist(stage) {
+async function replaceBuild(stage) {
   const backup = await mkdtemp(".ponpoko-previous-");
-  const previous = join(backup, "dist");
+  const previous = join(backup, ".ponpoko-build");
   let restoreFailed = false;
   try {
-    const hadDist = await rename("dist", previous).then(() => true, error => {
+    const hadDist = await rename(".ponpoko-build", previous).then(() => true, error => {
       if (error.code === "ENOENT") return false;
       throw error;
     });
-    try { await rename(stage, "dist"); }
+    try { await rename(stage, ".ponpoko-build"); }
     catch (error) {
       if (hadDist) {
-        try { await rename(previous, "dist"); }
+        try { await rename(previous, ".ponpoko-build"); }
         catch (restoreError) {
           restoreFailed = true;
-          throw new AggregateError([error, restoreError], `Could not restore dist. The previous bundle is at ${previous}.`);
+          throw new AggregateError([error, restoreError], `Could not restore .ponpoko-build. The previous bundle is at ${previous}.`);
         }
       }
       throw error;

@@ -6,7 +6,7 @@ description: Build or update a standalone Ponpoko surface using its public manif
 Start with [README.md](README.md). In Ponpoko, use `create_surface` for new
 source and keep its exact SDK tarball and lockfile. Read `index.html`, `main.ts`,
 `surface.json` from that source. Read its stylesheet if it has one. Build with the declared Bun
-script and install its `dist/` folder. When editing an existing bundle, follow
+script and install its `.ponpoko-build/` folder. When editing an existing bundle, follow
 its working builder and manifest.
 
 Use the typed `createSurfaceClient()` from `@ponpoko-app/surface-sdk` and
@@ -52,12 +52,12 @@ play/replay its essential workflow. Record which checks actually ran. Static
 contract checks and setup checks do not establish provider inference or
 behavioral acceptance.
 
-Before sharing a `.surface` release package or publishing source code to GitHub,
+Before sharing a `.ponpoko` release package or publishing source code to GitHub,
 hand publication to Ponpoko's native **Studio → Publish** flow. Poko creates,
 edits, builds, installs and tests local surfaces and directs sharing/publishing
 requests to Studio → Publish. That flow runs the privacy/security scan, polishes
 the storefront icon and preview, checks `.gitignore` and the root `PONPOKO.md`,
-then offers Use-only `.surface` GitHub Releases with auto-updates or Open Source
+then offers Use-only `.ponpoko` GitHub Releases with auto-updates or Open Source
 on GitHub, shows a dry run, and requires explicit publication confirmation before
 it registers the surface automatically with the signed-in Cloud account. Share
 appearance and functionality only: no real user records, sample datasets, usage

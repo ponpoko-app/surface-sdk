@@ -101,3 +101,6 @@ export interface ConfirmDialogOptions {
 }
 
 export declare function confirmDialog(options: ConfirmDialogOptions): Promise<boolean>;
+
+export declare function preserveScroll<T>(container: Element | null | undefined, fn: () => T): T;
+export declare function replaceHtmlPreservingScroll(container: Element, html: string): void;

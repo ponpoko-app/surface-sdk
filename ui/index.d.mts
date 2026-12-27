@@ -1,3 +1,11 @@
+export {
+  HOST_COLOR_ROLES,
+  readHostThemeColors,
+  watchHostThemeColors,
+  type HostThemeColors,
+  type WatchHostThemeColorsOptions,
+} from "./theme-colors.mjs";
+
 export declare const PONPOKO_LOADING_SRC: "/__ponpoko/ponpoko-loading.svg";
 export declare const PONPOKO_LOGO_SRC: "/__ponpoko/ponpoko-logo.svg";
 
@@ -45,24 +53,6 @@ export interface ToastManager {
 
 export declare function createToastManager(options?: ToastManagerOptions): ToastManager;
 
-export interface CollapsibleSplitOptions {
-  storage?: { getJson<T>(key: string, fallback: T): Promise<T>; setJson(key: string, value: unknown): Promise<void> };
-  storageKey?: string;
-  defaultCollapsed?: boolean;
-}
-
-export interface CollapsibleSplitHandle {
-  setCollapsed(value: boolean): void;
-  isCollapsed(): boolean;
-  dispose(): void;
-}
-
-export declare function bindCollapsibleSplit(
-  splitEl: HTMLElement,
-  toggleBtn: HTMLElement,
-  options?: CollapsibleSplitOptions,
-): CollapsibleSplitHandle;
-
 export interface AppLayoutOptions {
   triggerEl?: HTMLElement | null;
 }
@@ -80,7 +70,6 @@ export interface AppLayoutHandle {
 }
 
 export declare function bindAppLayout(root?: Document | HTMLElement | null, options?: AppLayoutOptions): AppLayoutHandle;
-export declare const initAppShell: typeof bindAppLayout;
 
 export interface OpenDialogOptions {
   triggerEl?: HTMLElement | null;

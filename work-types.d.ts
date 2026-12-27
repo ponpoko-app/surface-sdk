@@ -207,9 +207,16 @@ export interface WorkRoundSummary {
   steer_count: number;
 }
 
+export interface WorkProgressStep {
+  title: string;
+  status: "pending" | "in_progress" | "done" | "skipped" | "failed";
+}
+
 export interface WorkSnapshot {
   round_count?: number;
   round_summaries?: WorkRoundSummary[] | null;
+  progress_steps?: WorkProgressStep[] | null;
+  live_focus?: string | null;
   source_space?: SourceSpace | null;
   continued_from_work_id?: string | null;
   creation_preview?: CreationPreview | null;

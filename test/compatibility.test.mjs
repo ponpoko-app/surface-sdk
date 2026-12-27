@@ -165,8 +165,9 @@ test("manifest violations, missing files and escaped entry paths fail preflight"
   });
 });
 
-test("a favicon is a PNG the bundle ships, inside the host's byte and pixel limits, or it is left out", async () => {
+test("a favicon is a PNG or SVG the bundle ships, inside the host's byte and pixel limits, or it is left out", async () => {
   const icon = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mM4EaDxnxLMMGrAqAGjBgwXAwACAD8fJyBljgAAAABJRU5ErkJggg==", "base64");
+  const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
   await fixture(async directory => {
     const path = resolve(directory, "surface.json");
     const manifest = await readJson(path);
@@ -174,7 +175,12 @@ test("a favicon is a PNG the bundle ships, inside the host's byte and pixel limi
     await writeFile(resolve(directory, "assets-icon.png"), icon);
     await withIcon("assets-icon.png");
     assert.equal((await checkSurface(directory)).status, "offline_contract_verified");
-    for (const [value, reason] of [["generic"], ["assets/icon.svg"], ["../icon.png"], ["/icon.png"], ["missing.png"]]) {
+    await writeFile(resolve(directory, "assets-icon.svg"), svgIcon);
+    await withIcon("assets-icon.svg");
+    assert.equal((await checkSurface(directory)).status, "offline_contract_verified");
+    await writeFile(resolve(directory, "assets-icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    await assert.rejects(checkSurface(directory), /disallowed active SVG/);
+    for (const [value] of [["generic"], ["assets/icon.jpg"], ["../icon.png"], ["/icon.png"], ["missing.png"]]) {
       await withIcon(value);
       await assert.rejects(checkSurface(directory), Error, value);
     }

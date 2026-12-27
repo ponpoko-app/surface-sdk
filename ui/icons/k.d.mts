@@ -1,0 +1,12 @@
+import type { IconData } from "../icons.mjs";
+export declare const KanbanSquareDashed: IconData;
+export declare const KanbanSquare: IconData;
+export declare const Kanban: IconData;
+export declare const Kayak: IconData;
+export declare const KazakhTenge: IconData;
+export declare const KeyRound: IconData;
+export declare const KeySquare: IconData;
+export declare const Key: IconData;
+export declare const KeyboardMusic: IconData;
+export declare const KeyboardOff: IconData;
+export declare const Keyboard: IconData;

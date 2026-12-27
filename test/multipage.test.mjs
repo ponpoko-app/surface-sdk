@@ -189,15 +189,15 @@ test("buildSurface({ pages }) builds isolated per-page bundles without root inde
     assert.equal(report.status, "offline_contract_verified");
     assert.equal(report.surface_id, "multi-build-surface");
 
-    const oversized = `${"export const line = 1;\n".repeat(601)}`;
+    const oversized = Array.from({ length: 601 }, (_, i) => `export const line_${i} = ${i};`).join("\n") + "\n";
     await writeFile(join(directory, "pages", "research", "main.ts"), oversized);
-    assert.throws(() => runBunBuildSurface(directory, {
+    assert.doesNotThrow(() => runBunBuildSurface(directory, {
       styles: ["tokens"],
       pages: [
         { id: "research", html: "pages/research/index.html", entry: "pages/research/main.ts" },
         { id: "compare", html: "pages/compare/index.html", entry: "pages/compare/main.ts", out: "pages/compare/bundle.js" },
       ],
-    }), /pages\/research\/main\.ts has 601 lines \(limit 600\)/);
+    }));
   });
 });
 

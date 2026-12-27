@@ -1,0 +1,13 @@
+import type { IconData } from "../icons.mjs";
+export declare const OctagonAlert: IconData;
+export declare const OctagonExclamationPoint: IconData;
+export declare const OctagonMinus: IconData;
+export declare const OctagonPause: IconData;
+export declare const OctagonX: IconData;
+export declare const Octagon: IconData;
+export declare const Omega: IconData;
+export declare const Opacity: IconData;
+export declare const Option: IconData;
+export declare const Orbit: IconData;
+export declare const Origami: IconData;
+export declare const Outdent: IconData;

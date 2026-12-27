@@ -10,7 +10,7 @@ export interface BuildSurfaceOptions {
   assets?: string[];
   backends?: string[];
   executables?: { backend?: string; cli?: string };
-  styles?: readonly ("tokens" | "components" | "blueprints")[];
+  styles?: readonly ("tokens" | "base")[];
   pages?: BuildSurfacePage[];
 }
 

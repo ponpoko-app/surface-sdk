@@ -1,7 +1,8 @@
 {
   "name": "@ponpoko-app/surface-sdk",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "type": "module",
+  "sideEffects": false,
   "description": "Build Ponpoko surfaces with a pinned starter, native controls and the typed Host broker.",
   "engines": {
     "node": ">=22"
@@ -42,6 +43,10 @@
       "types": "./ui/index.d.mts",
       "default": "./ui/index.mjs"
     },
+    "./icons": {
+      "types": "./ui/icons.d.mts",
+      "default": "./ui/icons.mjs"
+    },
     "./build": {
       "types": "./build.d.mts",
       "default": "./build.mjs"
@@ -55,10 +60,7 @@
       "default": "./storage.mjs"
     },
     "./tokens.css": "./ui/tokens.css",
-    "./components.css": "./ui/components.css",
-    "./ui/blueprints.css": "./ui/blueprints.css",
-    "./ui/conditions.css": "./ui/conditions.css",
-    "./blueprints/catalog.json": "./blueprints/catalog.json",
+    "./base.css": "./ui/base.css",
     "./ai-contract.json": "./ai-contract.json",
     "./broker-contract.json": "./broker-contract.json"
   },
@@ -79,11 +81,11 @@
   },
   "files": [
     "LICENSE",
+    "LUCIDE-LICENSE.txt",
     "README.md",
     "SKILL.md",
     "starter",
     "ui",
-    "blueprints",
     "bin/ponpoko-surface.mjs",
     "build.*",
     "testing.*",

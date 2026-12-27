@@ -1,0 +1,18 @@
+import type { IconData } from "../icons.mjs";
+export declare const ZapOff: IconData;
+export declare const Zap: IconData;
+export declare const ZodiacAquarius: IconData;
+export declare const ZodiacAries: IconData;
+export declare const ZodiacCancer: IconData;
+export declare const ZodiacCapricorn: IconData;
+export declare const ZodiacGemini: IconData;
+export declare const ZodiacLeo: IconData;
+export declare const ZodiacLibra: IconData;
+export declare const ZodiacOphiuchus: IconData;
+export declare const ZodiacPisces: IconData;
+export declare const ZodiacSagittarius: IconData;
+export declare const ZodiacScorpio: IconData;
+export declare const ZodiacTaurus: IconData;
+export declare const ZodiacVirgo: IconData;
+export declare const ZoomIn: IconData;
+export declare const ZoomOut: IconData;

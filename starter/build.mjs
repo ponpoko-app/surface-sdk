@@ -1,3 +1,3 @@
 import { buildSurface } from "@ponpoko-app/surface-sdk/build";
 
-await buildSurface({ styles: ["tokens", "components"] });
+await buildSurface({ styles: ["tokens", "base"] });

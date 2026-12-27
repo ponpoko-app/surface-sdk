@@ -1,0 +1,3 @@
+export const Jacket = "<path d=\"M11 2a3 3 0 0 0-3 3c0 2.6 4 4.4 4 7 0-2.6 4-4.4 4-7a3 3 0 0 0-3-3\"/><path d=\"M12 12v10\"/><path d=\"M18 10v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10\"/><path d=\"M18 17h-2\"/><path d=\"M18 20h3a1 1 0 0 0 1-1V9a7 7 0 0 0-7-7H9a7 7 0 0 0-7 7v10a1 1 0 0 0 1 1h3\"/><path d=\"M6 17h2\"/>";
+export const JapaneseYen = "<path d=\"M12 12v8\"/><path d=\"m6 4 6 8 6-8\"/><path d=\"M8 13h8\"/><path d=\"M8 17h8\"/>";
+export const Joystick = "<rect width=\"18\" height=\"6\" x=\"3\" y=\"15\" rx=\"2\"/><path d=\"M6 15v-2\"/><path d=\"M12 15V9\"/><circle cx=\"12\" cy=\"6\" r=\"3\"/>";

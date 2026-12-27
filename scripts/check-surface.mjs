@@ -96,21 +96,36 @@ function pngChunksIntact(bytes) {
   return false;
 }
 
+const UNSAFE_SVG_RE = /<\s*(?:script|foreignobject|iframe|object|embed)\b|\bon[a-z]+\s*=|javascript\s*:/i;
+
 export async function checkIcon(root, value) {
-  if (typeof value !== "string" || !value.trim()) throw new Error("contributes.icon must be a bundle-relative PNG path, or left out");
+  if (typeof value !== "string" || !value.trim()) throw new Error("contributes.icon must be a bundle-relative PNG or SVG path, or left out");
   const rel = value.trim();
-  if (!rel.toLowerCase().endsWith(".png")) throw new Error(`contributes.icon '${rel}' must name a PNG file (.png) — an icon is a PNG image, and the field is left out when there is none`);
+  const lower = rel.toLowerCase();
+  const isPng = lower.endsWith(".png");
+  const isSvg = lower.endsWith(".svg");
+  if (!isPng && !isSvg) throw new Error(`contributes.icon '${rel}' must name a PNG (.png) or SVG (.svg) file, or be left out`);
   const path = await checkBundleNode(root, rel, "contributes.icon");
   const bytes = await readFile(path);
   if (!bytes.length) throw new Error(`contributes.icon '${rel}' is an empty file`);
   if (bytes.length > ICON_MAX_BYTES) throw new Error(`contributes.icon '${rel}' is ${bytes.length} bytes — an icon may be at most ${ICON_MAX_BYTES} bytes`);
+  if (isSvg) {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
+    if (!/^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b/i.test(text) || !/<\/svg>\s*$/i.test(text)) {
+      throw new Error(`contributes.icon '${rel}' is not a valid SVG document`);
+    }
+    if (UNSAFE_SVG_RE.test(text)) {
+      throw new Error(`contributes.icon '${rel}' contains disallowed active SVG content`);
+    }
+    return { rel, format: "svg", bytes: bytes.length };
+  }
   if (bytes.length < 24 || !bytes.subarray(0, 8).equals(PNG_HEADER)) throw new Error(`contributes.icon '${rel}' is not a PNG image — its first bytes are not a PNG header`);
   if (bytes.readUInt32BE(8) !== 13 || !bytes.subarray(12, 16).equals(IHDR_TAG)) throw new Error(`contributes.icon '${rel}' has no readable PNG header`);
   const width = bytes.readUInt32BE(16);
   const height = bytes.readUInt32BE(20);
   if (!width || !height || width > ICON_MAX_EDGE || height > ICON_MAX_EDGE) throw new Error(`contributes.icon '${rel}' is ${width}×${height} pixels — an icon may be at most ${ICON_MAX_EDGE}×${ICON_MAX_EDGE}`);
   if (!pngChunksIntact(bytes)) throw new Error(`contributes.icon '${rel}' is a damaged PNG — a chunk is truncated, its checksum does not match, or the image data is missing`);
-  return { rel, width, height, bytes: bytes.length };
+  return { rel, format: "png", width, height, bytes: bytes.length };
 }
 
 export async function checkBundleNode(root, value, field, { allowDirectory = false } = {}) {

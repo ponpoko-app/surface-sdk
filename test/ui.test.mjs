@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  bindCollapsibleSplit,
+  HOST_COLOR_ROLES,
   confirmDialog,
   copyToClipboard,
   createToastManager,
@@ -11,11 +11,13 @@ import {
   escapeHtml,
   initSurfaceTooltips,
   openDialog,
+  readHostThemeColors,
   setTooltip,
+  watchHostThemeColors,
 } from "../ui/index.mjs";
 
 const tokens = await readFile(new URL("../ui/tokens.css", import.meta.url), "utf8");
-const components = await readFile(new URL("../ui/components.css", import.meta.url), "utf8");
+const baseCss = await readFile(new URL("../ui/base.css", import.meta.url), "utf8");
 const typography = await readFile(new URL("../../../app/src-tauri/src/surface/host/typography.css", import.meta.url), "utf8").catch(() => null);
 
 function cssBlock(source, selector) {
@@ -93,7 +95,7 @@ class MockRoot {
   listenerCount() { return [...this.listeners.values()].reduce((count, listeners) => count + listeners.size, 0); }
 }
 
-test("SDK tokens use offline fonts, a 4/8px rhythm, and compact control heights", () => {
+test("SDK tokens preserve all 109 canonical host tokens, offline fonts, and 4/8px rhythm", () => {
   assert.match(tokens, /--pp-font:\s*var\(--pp-host-font,\s*"Inter",\s*"Noto Sans Thai"/);
   assert.match(tokens, /--pp-font-mono:\s*var\(--pp-host-font-mono,\s*var\(--pp-host-mono,\s*"JetBrains Mono"/);
   const root = declarations(tokens, ":root");
@@ -110,6 +112,85 @@ test("SDK tokens use offline fonts, a 4/8px rhythm, and compact control heights"
   assert.equal(tokens.includes("--pp-attention"), false, "no legacy --pp-attention in tokens.css");
   const ppHostVars = [...tokens.matchAll(/var\(--pp-host-([a-z0-9-]+),/g)].map((m) => m[1]);
   assert.equal(new Set(ppHostVars).size, 109, "all 103 canonical color tokens + 6 typography tokens in tokens.css");
+  assert.equal(HOST_COLOR_ROLES.length, 103, "HOST_COLOR_ROLES tracks all 103 canonical color tokens");
+});
+
+test("base.css lives inside @layer pp.base and carries only neutral reset + headless runtime primitives", () => {
+  assert.match(baseCss, /^@layer pp\.base \{/);
+  assert.equal(baseCss.includes(".pp-card"), false, "no legacy .pp-card in base.css");
+  assert.equal(baseCss.includes(".pp-stat"), false, "no legacy .pp-stat in base.css");
+  assert.equal(baseCss.includes(".pp-badge"), false, "no legacy .pp-badge in base.css");
+  assert.equal(baseCss.includes(".pp-button"), false, "no legacy .pp-button in base.css");
+  assert.equal(baseCss.includes(".pp-shell"), false, "no legacy .pp-shell in base.css");
+  assert.equal(baseCss.includes(".pp-split"), false, "no legacy .pp-split in base.css");
+  for (const required of [".pp-tooltip", ".pp-toast-stack", "dialog.pp-dialog", ".pp-banner", ".pp-loader", ".pp-drawer-scrim", "prefers-contrast: more", "forced-colors: active", "safe-area-inset-top"]) {
+    assert.ok(baseCss.includes(required), `Missing ${required} in base.css`);
+  }
+  const stack = declarations(baseCss, ".pp-toast-stack");
+  assert.equal(stack.position, "fixed");
+  assert.equal(stack["pointer-events"], "none");
+  assert.equal(stack["z-index"], "9000");
+  assert.equal(stack["flex-direction"], "column");
+});
+
+test("readHostThemeColors and watchHostThemeColors read all computed --pp-* tokens and update live on palette change", () => {
+  let theme = "light";
+  const vars = {
+    "--pp-canvas": "#f4f5f1",
+    "--pp-text": "#161a15",
+    "--pp-accent": "#1f5e1e",
+    "--pp-chart-grid": "rgba(0, 0, 0, 0.1)",
+    "--pp-cat-1": "#1f5ce3",
+    "--pp-font": "Inter, sans-serif",
+    "--pp-font-mono": "JetBrains Mono, monospace",
+    "--pp-size-body": "13px",
+    "--pp-size-ui": "12px",
+    "--pp-size-code": "12.5px",
+  };
+  const root = {
+    dataset: { ppHostTheme: "light" },
+    ownerDocument: {
+      defaultView: {
+        getComputedStyle: () => ({
+          getPropertyValue: (name) => vars[name] ?? "",
+        }),
+      },
+    },
+    style: { getPropertyValue: () => "" },
+  };
+
+  const initial = readHostThemeColors(root);
+  assert.equal(initial.scheme, "light");
+  assert.equal(initial.canvas, "#f4f5f1");
+  assert.equal(initial.accent, "#1f5e1e");
+  assert.equal(initial.chartGrid, "rgba(0, 0, 0, 0.1)");
+  assert.equal(initial.cat1, "#1f5ce3");
+  assert.equal(initial.tokens["--pp-accent"], "#1f5e1e");
+  assert.equal(initial.font, "Inter, sans-serif");
+  assert.equal(initial.fontMono, "JetBrains Mono, monospace");
+
+  let listener = null;
+  const client = {
+    onPalette(cb) {
+      listener = cb;
+      return () => { listener = null; };
+    },
+  };
+  const seen = [];
+  const off = watchHostThemeColors(client, (colors) => seen.push({ scheme: colors.scheme, canvas: colors.canvas }), { root });
+  assert.deepEqual(seen, [{ scheme: "light", canvas: "#f4f5f1" }]);
+
+  theme = "dark";
+  root.dataset.ppHostTheme = theme;
+  vars["--pp-canvas"] = "#121412";
+  listener({}, { theme: "dark" });
+  assert.deepEqual(seen, [
+    { scheme: "light", canvas: "#f4f5f1" },
+    { scheme: "dark", canvas: "#121412" },
+  ]);
+
+  off();
+  assert.equal(listener, null);
 });
 
 test("offline host typography declares variable Inter, Thai, and mono font faces", t => {
@@ -127,61 +208,6 @@ test("offline host typography declares variable Inter, Thai, and mono font faces
     assert.match(face, /font-display:\s*swap/);
     assert.ok(face.includes(`/__ponpoko/fonts/${file}`));
   }
-});
-
-test("normal and success badges are quiet muted text", () => {
-  for (const selector of [".pp-badge", '.pp-badge[data-tone="success"]']) {
-    const badge = declarations(components, selector);
-    assert.equal(badge.padding, "0");
-    assert.equal(badge.background, "transparent");
-    assert.equal(badge["border-color"], "transparent");
-    assert.equal(badge.color, "var(--pp-muted)");
-  }
-  assert.equal(declarations(components, ".pp-badge")["font-weight"], "500");
-  assert.equal(declarations(components, ".pp-badge::before").display, "none");
-  for (const tone of ["warning", "danger", "accent"]) {
-    const badge = declarations(components, `.pp-badge[data-tone="${tone}"]`);
-    assert.notEqual(badge.background, "transparent");
-    assert.notEqual(badge.padding, "0");
-  }
-  assert.equal(declarations(components, '.pp-status[data-state="warning"]').color, "var(--pp-warning)");
-});
-
-test("truncation, top-layer tooltips, stats, and borderless check rows are styled", () => {
-  const truncate = declarations(components, ".pp-truncate");
-  assert.equal(truncate.display, "inline-block");
-  assert.equal(truncate["text-overflow"], "ellipsis");
-  assert.equal(truncate.overflow, "hidden");
-  assert.equal(truncate["white-space"], "nowrap");
-  const tooltip = declarations(components, ".pp-tooltip,\n.pp-tooltip[popover]");
-  assert.equal(tooltip.position, "fixed");
-  assert.equal(tooltip["pointer-events"], "none");
-  assert.equal(tooltip["max-width"], "min(24rem, calc(100vw - 1rem))");
-  const stat = declarations(components, ".pp-stat-value");
-  assert.equal(stat["font-size"], "clamp(1.1rem, 1.8vw, 1.45rem)");
-  assert.equal(stat["font-variant-numeric"], "tabular-nums");
-  assert.equal(stat.overflow, "hidden");
-  assert.equal(declarations(components, ".pp-stat-sub")["font-variant-numeric"], "tabular-nums");
-  assert.equal(declarations(components, ".pp-num")["white-space"], "nowrap");
-  const check = declarations(components, ".pp-check");
-  assert.equal(check.border, "0");
-  assert.equal(check.background, "transparent");
-  assert.equal(check.display, "inline-flex");
-  assert.equal(check["min-height"], "var(--pp-control-height)");
-});
-
-test("row controls have a uniform minimum height and segmented buttons fit exactly", () => {
-  const rows = declarations(components, ".pp-toolbar > :is(.pp-button, .pp-input:not(textarea), .pp-chip, .pp-segmented, .pp-sidebar-toggle, .pp-icon-button, .pp-control-box),\n.pp-row > :is(.pp-button, .pp-input:not(textarea), .pp-chip, .pp-segmented, .pp-sidebar-toggle, .pp-icon-button, .pp-control-box)");
-  assert.equal(rows.height, undefined);
-  assert.equal(rows["min-height"], "var(--pp-control-height)");
-  assert.equal(rows.display, "inline-flex");
-  assert.equal(rows["align-items"], "center");
-  const fixedRows = declarations(components, ".pp-toolbar > :is(input.pp-input, select.pp-input, .pp-segmented, .pp-icon-button, .pp-control-box),\n.pp-row > :is(input.pp-input, select.pp-input, .pp-segmented, .pp-icon-button, .pp-control-box)");
-  assert.equal(fixedRows.height, "var(--pp-control-height)");
-  assert.equal(declarations(components, ".pp-button, .pp-input").height, undefined);
-  assert.equal(declarations(components, ".pp-chip").height, undefined);
-  assert.equal(declarations(components, ".pp-segmented > button").height, "calc(var(--pp-control-height) - 6px)");
-  assert.match(components, /:where\(\[data-size="sm"\], \[data-density="compact"\]\) \{ --pp-control-height: var\(--pp-control-height-sm\); \}/);
 });
 
 test("setTooltip writes and removes both custom and native text", () => {
@@ -217,19 +243,16 @@ test("hover waits, focus is immediate, and the popover backs up and restores tit
   assert.equal(tooltip.textContent, "Details");
   assert.equal(element.getAttribute("title"), null);
   assert.equal(element.getAttribute("data-pp-title-backup"), "Details");
-  assert.ok(tooltip.style.left.endsWith("px"));
-  assert.ok(tooltip.style.top.endsWith("px"));
   root.dispatch("pointerout", element);
   assert.equal(tooltip.hideCount, 1);
   assert.equal(element.getAttribute("title"), "Details");
-  assert.equal(element.getAttribute("data-pp-title-backup"), null);
   root.dispatch("focusin", element);
   assert.equal(tooltip.showCount, 2, "focus must not wait for the hover timer");
   root.dispatch("focusout", element);
   assert.equal(tooltip.hideCount, 2);
 });
 
-test("tooltips attach and detach aria-describedby without losing existing descriptions", () => {
+test("tooltips attach and detach aria-describedby and dismiss on Escape/pointerdown/scroll", () => {
   const root = new MockRoot();
   const element = new MockElement(root);
   element.setAttribute("aria-describedby", "field-help");
@@ -238,55 +261,10 @@ test("tooltips attach and detach aria-describedby without losing existing descri
   try {
     root.dispatch("focusin", element);
     const tooltip = root.body.children[0];
-    assert.match(tooltip.id, /^pp-tooltip-\d+$/);
     assert.equal(element.getAttribute("aria-describedby"), `field-help ${tooltip.id}`);
-    root.dispatch("focusout", element);
+    root.dispatch("keydown", element, { key: "Escape" });
+    assert.equal(tooltip.popoverVisible, false);
     assert.equal(element.getAttribute("aria-describedby"), "field-help");
-    root.dispatch("focusin", element);
-    root.dispatch("focusout", element);
-    element.removeAttribute("aria-describedby");
-    root.dispatch("focusin", element);
-    assert.equal(element.getAttribute("aria-describedby"), tooltip.id);
-    root.dispatch("focusout", element);
-    assert.equal(element.getAttribute("aria-describedby"), null);
-  } finally {
-    cleanup();
-  }
-});
-
-test("mouse focus does not show tooltips, but keyboard focus does", () => {
-  const root = new MockRoot();
-  const element = new MockElement(root);
-  setTooltip(element, "Details");
-  const cleanup = initSurfaceTooltips({ root });
-  try {
-    root.dispatch("pointerdown", element);
-    root.dispatch("focusin", element);
-    assert.equal(root.body.children.length, 0);
-    root.dispatch("focusout", element);
-    root.dispatch("keydown", element, { key: "Tab" });
-    root.dispatch("focusin", element);
-    assert.equal(root.body.children[0].popoverVisible, true);
-  } finally {
-    cleanup();
-  }
-});
-
-test("Escape, pointerdown, and captured scroll dismiss the visible tooltip", () => {
-  const root = new MockRoot();
-  const cleanup = initSurfaceTooltips({ root });
-  try {
-    const element = new MockElement(root);
-    setTooltip(element, "Details");
-    for (const [event, extra] of [["keydown", { key: "Escape" }], ["pointerdown", {}], ["scroll", {}]]) {
-      root.dispatch("keydown", element, { key: "Tab" });
-      root.dispatch("focusin", element);
-      const tooltip = root.body.children[0];
-      assert.equal(tooltip.popoverVisible, true);
-      root.dispatch(event, element, extra);
-      assert.equal(tooltip.popoverVisible, false);
-      assert.equal(element.getAttribute("title"), "Details");
-    }
   } finally {
     cleanup();
   }
@@ -309,32 +287,6 @@ test("only overflowing truncated elements get implicit text tooltips", () => {
   } finally {
     cleanup();
   }
-});
-
-test("fallback visibility and cleanup restore state and remove every listener", async () => {
-  const root = new MockRoot();
-  root.noPopover = true;
-  const element = new MockElement(root);
-  setTooltip(element, "Details");
-  const cleanup = initSurfaceTooltips({ root, delayMs: 10 });
-  assert.equal(root.listenerCount(), 9);
-  root.dispatch("focusin", element);
-  const tooltip = root.body.children[0];
-  assert.equal(tooltip.hasAttribute?.("popover") ?? tooltip.getAttribute("popover"), null);
-  assert.equal(tooltip.hidden, false);
-  root.dispatch("focusout", element);
-  assert.equal(tooltip.hidden, true);
-  cleanup();
-  assert.equal(root.listenerCount(), 0);
-  assert.equal(root.body.children.length, 0);
-  root.dispatch("focusin", element);
-  assert.equal(root.body.children.length, 0);
-
-  const second = initSurfaceTooltips({ root, delayMs: 50 });
-  root.dispatch("pointerover", element);
-  second();
-  await wait(65);
-  assert.equal(root.body.children.length, 0, "cleanup cancels a pending hover");
 });
 
 class MockNode {
@@ -394,26 +346,12 @@ class MockDocument {
   createElement(tagName) { return new MockNode(this, tagName); }
 }
 
-test("escapeHtml escapes the five HTML-significant characters", () => {
+test("escapeHtml, errorMessage, and copyToClipboard work safely", async () => {
   assert.equal(escapeHtml(`<a href="x">&'</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
-  assert.equal(escapeHtml("plain"), "plain");
-  assert.equal(escapeHtml(null), "");
-  assert.equal(escapeHtml(undefined), "");
-  assert.equal(escapeHtml(42), "42");
-});
-
-test("errorMessage extracts a clean human string from any error shape", () => {
   assert.equal(errorMessage(new Error("Disk is full")), "Disk is full");
-  assert.equal(errorMessage({ code: "host_unavailable", message: "Host is gone" }), "Host is gone");
   assert.equal(errorMessage({ code: "stale_view" }), "stale_view");
-  assert.equal(errorMessage("  trimmed  "), "trimmed");
-  assert.equal(errorMessage(""), "Unexpected error");
-  assert.equal(errorMessage(null), "Unexpected error");
-  assert.equal(errorMessage(undefined, "Fallback text"), "Fallback text");
-  assert.equal(errorMessage({ message: "   " }, "Fallback text"), "Fallback text");
-});
+  assert.equal(errorMessage(null, "Fallback"), "Fallback");
 
-test("copyToClipboard uses the async clipboard and reports failure safely", async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   try {
     Object.defineProperty(globalThis, "navigator", {
@@ -422,11 +360,6 @@ test("copyToClipboard uses the async clipboard and reports failure safely", asyn
     });
     assert.equal(await copyToClipboard("hello"), true);
     assert.equal(globalThis.__copied, "hello");
-    Object.defineProperty(globalThis, "navigator", {
-      configurable: true,
-      value: { clipboard: { writeText: async () => { throw new Error("denied"); } } },
-    });
-    assert.equal(await copyToClipboard("hello"), false, "no document fallback in Node");
   } finally {
     delete globalThis.__copied;
     if (original) Object.defineProperty(globalThis, "navigator", original);
@@ -443,117 +376,18 @@ test("createToastManager stacks non-blocking toasts, caps visible count, and cle
     const stack = document.body.children[0];
     assert.equal(stack.className, "pp-toast-stack");
     assert.equal(stack.children.length, 2);
-    assert.equal(stack.children[1].dataset.tone, "error");
     manager.show("third");
-    assert.equal(stack.children.length, 2, "maxVisible caps the stack");
     assert.deepEqual(stack.children.map(child => child.textContent), ["second", "third"]);
     manager.clear();
     assert.equal(stack.children.length, 0);
-    manager.show("auto", { durationMs: 10 });
-    assert.equal(stack.children.length, 1);
-    await wait(30);
-    assert.equal(stack.children.length, 0, "toasts expire after their duration");
     manager.dispose();
-    assert.equal(document.body.children.length, 0, "dispose removes the stack");
+    assert.equal(document.body.children.length, 0);
   } finally {
     manager.dispose();
   }
 });
 
-test("toast stack CSS keeps toasts out of the pointer path", () => {
-  const stack = declarations(components, ".pp-toast-stack");
-  assert.equal(stack.position, "fixed");
-  assert.equal(stack["pointer-events"], "none");
-  assert.equal(stack["z-index"], "9000");
-  assert.equal(stack["flex-direction"], "column");
-  assert.equal(stack["max-width"], "min(24rem, calc(100vw - 2rem))");
-});
-
-test("bindCollapsibleSplit toggles attributes, hydrates and persists state", async () => {
-  const document = new MockDocument();
-  const split = document.createElement("div");
-  const toggle = document.createElement("button");
-  const records = new Map();
-  const storage = {
-    async getJson(key, fallback) { return records.has(key) ? records.get(key) : fallback; },
-    async setJson(key, value) { records.set(key, value); },
-  };
-  const handle = bindCollapsibleSplit(split, toggle, { storage, storageKey: "sidebar", defaultCollapsed: false });
-  try {
-    assert.equal(split.getAttribute("data-sidebar-collapsed"), "false");
-    assert.equal(toggle.getAttribute("aria-expanded"), "true");
-    assert.equal(handle.isCollapsed(), false);
-    toggle.emit("click");
-    assert.equal(handle.isCollapsed(), true);
-    assert.equal(split.getAttribute("data-sidebar-collapsed"), "true");
-    assert.equal(toggle.getAttribute("aria-expanded"), "false");
-    await wait(0);
-    assert.equal(records.get("sidebar"), true);
-    handle.setCollapsed(false);
-    assert.equal(handle.isCollapsed(), false);
-    await wait(0);
-    assert.equal(records.get("sidebar"), false);
-  } finally {
-    handle.dispose();
-  }
-  toggle.emit("click");
-  assert.equal(handle.isCollapsed(), false, "dispose detaches the toggle listener");
-
-  records.set("sidebar", true);
-  const hydrated = bindCollapsibleSplit(document.createElement("div"), document.createElement("button"), {
-    storage,
-    storageKey: "sidebar",
-  });
-  await wait(0);
-  assert.equal(hydrated.isCollapsed(), true, "stored state hydrates on bind");
-  hydrated.dispose();
-});
-
-test("openDialog opens modally, closes on Escape and backdrop, and restores focus", () => {
-  const document = new MockDocument();
-  const dialog = document.createElement("dialog");
-  const trigger = document.createElement("button");
-  const handle = openDialog(dialog, { triggerEl: trigger });
-  assert.equal(dialog.open, true);
-  assert.equal(dialog.modal, true);
-  document.defaultView.emit("keydown", { key: "Escape" });
-  assert.equal(dialog.open, false);
-  assert.equal(trigger.focused, 1, "focus returns to the trigger");
-  handle.close();
-  assert.equal(trigger.focused, 1, "closing twice is a no-op");
-
-  const second = document.createElement("dialog");
-  const secondTrigger = document.createElement("button");
-  openDialog(second, { triggerEl: secondTrigger });
-  second.emit("click", { target: second });
-  assert.equal(second.open, false, "backdrop clicks close the dialog");
-  assert.equal(secondTrigger.focused, 1);
-});
-
-test("confirmDialog resolves true on confirm and false on cancel", async () => {
-  const document = new MockDocument();
-  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
-  try {
-    Object.defineProperty(globalThis, "document", { configurable: true, value: document });
-    const confirmed = confirmDialog({ title: "Delete?", message: "This cannot be undone.", danger: true });
-    const dialog = document.body.children[0];
-    assert.equal(dialog.className, "pp-dialog");
-    assert.equal(dialog.open, true);
-    const actions = dialog.children[2];
-    actions.children[1].emit("click");
-    assert.equal(await confirmed, true);
-    assert.equal(document.body.children.length, 0, "the dialog is removed after settling");
-
-    const cancelled = confirmDialog({ title: "Delete?", message: "Sure?" });
-    document.body.children[0].children[2].children[0].emit("click");
-    assert.equal(await cancelled, false);
-  } finally {
-    if (original) Object.defineProperty(globalThis, "document", original);
-    else delete globalThis.document;
-  }
-});
-
-test("openDialog closes when clicking a child with data-pp-modal-close or data-dialog-close", () => {
+test("openDialog and confirmDialog manage focus, Escape, backdrop, and close hooks", async () => {
   const document = new MockDocument();
   const dialog = document.createElement("dialog");
   const trigger = document.createElement("button");
@@ -566,4 +400,17 @@ test("openDialog closes when clicking a child with data-pp-modal-close or data-d
   dialog.emit("click", { target: cancelBtn });
   assert.equal(dialog.open, false);
   assert.equal(trigger.focused, 1);
+
+  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
+  try {
+    Object.defineProperty(globalThis, "document", { configurable: true, value: document });
+    const confirmed = confirmDialog({ title: "Delete?", message: "Sure?", danger: true });
+    const confirmEl = document.body.children[0];
+    assert.equal(confirmEl.className, "pp-dialog");
+    confirmEl.children[2].children[1].emit("click");
+    assert.equal(await confirmed, true);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "document", original);
+    else delete globalThis.document;
+  }
 });

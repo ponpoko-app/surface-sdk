@@ -34,7 +34,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `.ponpoko-build/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.9.0`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.9.1`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
@@ -185,7 +185,7 @@ this transport run without a native window or provider requests.
 New starters use `buildSurface({ styles: ["tokens", "components"] })` and begin with native HTML.
 Use your own stylesheet with the live `--pp-host-*` values from `bindSurfaceTheme`,
 or opt into the SDK styles. `styles: ["tokens"]` copies `sdk-tokens.css`. Add
-`"components"` to copy `sdk-components.css`. Link the chosen files before your
+`"base"` to copy `sdk-base.css`. Link the chosen files before your
 stylesheet in HTML. The components sheet includes page-wide defaults. Calls that
 omit `styles` continue to copy both files for existing builders.
 

@@ -1,3 +1,5 @@
+export { HOST_COLOR_ROLES, readHostThemeColors, watchHostThemeColors } from "./theme-colors.mjs";
+
 export const PONPOKO_LOADING_SRC = "/__ponpoko/ponpoko-loading.svg";
 export const PONPOKO_LOGO_SRC = "/__ponpoko/ponpoko-logo.svg";
 
@@ -108,49 +110,6 @@ export function createToastManager(options = {}) {
   return { show, clear, dispose };
 }
 
-export function bindCollapsibleSplit(splitEl, toggleBtn, options = {}) {
-  const { storage, storageKey, defaultCollapsed = false } = options;
-  let collapsed = defaultCollapsed === true;
-
-  function apply() {
-    splitEl?.setAttribute?.("data-sidebar-collapsed", collapsed ? "true" : "false");
-    toggleBtn?.setAttribute?.("aria-expanded", collapsed ? "false" : "true");
-  }
-
-  async function hydrate() {
-    if (!storage || !storageKey) return;
-    try {
-      const stored = await storage.getJson(storageKey, null);
-      if (typeof stored === "boolean") { collapsed = stored; apply(); }
-    } catch { /* keep the default when storage is unavailable */ }
-  }
-
-  function persist() {
-    if (!storage || !storageKey) return;
-    try { void Promise.resolve(storage.setJson(storageKey, collapsed)).catch(() => {}); } catch { /* ignore */ }
-  }
-
-  function setCollapsed(value) {
-    collapsed = value === true;
-    apply();
-    persist();
-  }
-
-  function onClick() { setCollapsed(!collapsed); }
-
-  apply();
-  toggleBtn?.addEventListener?.("click", onClick);
-  void hydrate();
-
-  return {
-    setCollapsed,
-    isCollapsed: () => collapsed,
-    dispose() {
-      toggleBtn?.removeEventListener?.("click", onClick);
-    },
-  };
-}
-
 export function openDialog(dialogEl, options = {}) {
   const { triggerEl } = options;
   const doc = dialogEl?.ownerDocument ?? (typeof document === "undefined" ? null : document);
@@ -213,12 +172,12 @@ export function confirmDialog(options = {}) {
     const body = doc.createElement("p");
     body.textContent = String(message);
     const actions = doc.createElement("div");
-    actions.className = "pp-row";
+    actions.className = "pp-dialog-actions";
     const cancel = doc.createElement("button");
-    cancel.className = "pp-button";
+    cancel.type = "button";
     cancel.textContent = String(cancelLabel);
     const confirm = doc.createElement("button");
-    confirm.className = "pp-button";
+    confirm.type = "button";
     confirm.dataset.variant = danger ? "danger" : "primary";
     confirm.textContent = String(confirmLabel);
     actions.append(cancel, confirm);
@@ -439,13 +398,67 @@ export function initSurfaceTooltips(options = {}) {
   };
 }
 
+const SCROLL_NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
+
+function isScrollableCandidate(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if ((el.scrollHeight || 0) > (el.clientHeight || 0) + 1) return true;
+  if ((el.scrollWidth || 0) > (el.clientWidth || 0) + 1) return true;
+  return Boolean(el.matches?.(".pp-pane-body, [data-pp-scroll-preserve]"));
+}
+
+function captureScrollSnapshot(target, boundary, onlyScrolled = false) {
+  const seen = new Set();
+  const snapshot = [];
+  let node = target?.nodeType === 1 ? target : target?.parentElement;
+  while (node && node.nodeType === 1) {
+    if (!seen.has(node) && isScrollableCandidate(node)) {
+      const top = Number(node.scrollTop) || 0;
+      const left = Number(node.scrollLeft) || 0;
+      if (!onlyScrolled || top > 0 || left > 0) {
+        seen.add(node);
+        snapshot.push({ el: node, top, left });
+      }
+    }
+    if (boundary && node === boundary) break;
+    node = node.parentElement;
+  }
+  return snapshot;
+}
+
+function restoreScrollSnapshot(snapshot) {
+  for (const item of snapshot) {
+    if (!item.el || item.el.isConnected === false) continue;
+    if (item.top > 0 && item.el.scrollTop !== item.top) item.el.scrollTop = item.top;
+    if (item.left > 0 && item.el.scrollLeft !== item.left) item.el.scrollLeft = item.left;
+  }
+}
+
+export function preserveScroll(container, fn) {
+  const snapshot = captureScrollSnapshot(container, null, false);
+  const result = fn();
+  restoreScrollSnapshot(snapshot);
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => restoreScrollSnapshot(snapshot));
+  }
+  return result;
+}
+
+export function replaceHtmlPreservingScroll(container, html) {
+  return preserveScroll(container, () => {
+    container.innerHTML = html;
+  });
+}
+
 export function bindAppLayout(root, options = {}) {
   const doc = root?.nodeType === 9 ? root : (root?.ownerDocument ?? (typeof document === "undefined" ? null : document));
   const view = doc?.defaultView ?? (typeof window === "undefined" ? null : window);
   const scope = root ?? doc;
-  const app = scope?.matches?.(".pp-app") ? scope : (scope?.querySelector?.(".pp-app") ?? null);
+  const app = scope?.matches?.("[data-pp-frame], .pp-app")
+    ? scope
+    : (scope?.querySelector?.("[data-pp-frame], .pp-app") ?? null);
   const cleanups = [];
-  const narrowMedia = typeof view?.matchMedia === "function" ? view.matchMedia("(max-width: 1040px)") : null;
+  const narrowMedia = typeof view?.matchMedia === "function" ? view.matchMedia("(max-width: 1023px)") : null;
   let isNarrow = narrowMedia?.matches === true;
   const state = {
     sidebar: app?.dataset?.ppSidebarCollapsed === "true",
@@ -601,6 +614,70 @@ export function bindAppLayout(root, options = {}) {
 
   const cleanupTooltips = initSurfaceTooltips({ root: doc ?? undefined });
   cleanups.push(cleanupTooltips);
+
+  const observeTarget = app ?? scope;
+  let pendingScroll = null;
+  function clearPendingScroll() {
+    if (!pendingScroll) return;
+    if (pendingScroll.timerId) clearTimeout(pendingScroll.timerId);
+    if (pendingScroll.rafId && typeof view?.cancelAnimationFrame === "function") {
+      view.cancelAnimationFrame(pendingScroll.rafId);
+    }
+    pendingScroll = null;
+  }
+  function snapshotForEvent(event) {
+    const target = event?.target;
+    if (!target || target.closest?.("a[href], [role='tab']")) return;
+    const snapshot = captureScrollSnapshot(target, observeTarget, true);
+    if (!snapshot.length) return;
+    clearPendingScroll();
+    const timerId = setTimeout(clearPendingScroll, 180);
+    pendingScroll = { snapshot, expiresAt: Date.now() + 180, timerId, rafId: null };
+  }
+  function onScrollIntent(event) {
+    if (event.type === "keydown") {
+      if (!SCROLL_NAV_KEYS.has(event.key) || isEditableTarget(event.target)) return;
+    }
+    clearPendingScroll();
+  }
+  if (observeTarget && typeof observeTarget.addEventListener === "function") {
+    observeTarget.addEventListener("pointerdown", snapshotForEvent, true);
+    observeTarget.addEventListener("click", snapshotForEvent, true);
+    observeTarget.addEventListener("change", snapshotForEvent, true);
+    observeTarget.addEventListener("wheel", onScrollIntent, { capture: true, passive: true });
+    observeTarget.addEventListener("touchmove", onScrollIntent, { capture: true, passive: true });
+    observeTarget.addEventListener("keydown", onScrollIntent, true);
+    cleanups.push(() => {
+      observeTarget.removeEventListener("pointerdown", snapshotForEvent, true);
+      observeTarget.removeEventListener("click", snapshotForEvent, true);
+      observeTarget.removeEventListener("change", snapshotForEvent, true);
+      observeTarget.removeEventListener("wheel", onScrollIntent, true);
+      observeTarget.removeEventListener("touchmove", onScrollIntent, true);
+      observeTarget.removeEventListener("keydown", onScrollIntent, true);
+      clearPendingScroll();
+    });
+  }
+  const Observer = view?.MutationObserver ?? globalThis.MutationObserver;
+  if (observeTarget && typeof Observer === "function" && observeTarget.nodeType) {
+    const observer = new Observer(() => {
+      if (!pendingScroll) return;
+      if (Date.now() > pendingScroll.expiresAt) {
+        clearPendingScroll();
+        return;
+      }
+      const { snapshot } = pendingScroll;
+      restoreScrollSnapshot(snapshot);
+      if (typeof view?.requestAnimationFrame === "function" && !pendingScroll.rafId) {
+        pendingScroll.rafId = view.requestAnimationFrame(() => {
+          if (pendingScroll) pendingScroll.rafId = null;
+          restoreScrollSnapshot(snapshot);
+        });
+      }
+    });
+    observer.observe(observeTarget, { childList: true, subtree: true });
+    cleanups.push(() => observer.disconnect());
+  }
+
   cleanups.push(() => {
     scrimEl?.remove?.();
     scrimEl = null;
@@ -625,8 +702,6 @@ export function bindAppLayout(root, options = {}) {
     },
   };
 }
-
-export const initAppShell = bindAppLayout;
 
 export function setFieldError(input, message, error) {
   if (!input.id || !message.id) throw new TypeError("The input and its error message need unique IDs.");

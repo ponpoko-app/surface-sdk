@@ -8,8 +8,7 @@ import { checkBundleNode, checkBundlePath, checkSurface, readBundleText } from "
 
 const execFileAsync = promisify(execFile);
 const sdkRoot = fileURLToPath(new URL(".", import.meta.url));
-const stylesheets = { tokens: "tokens.css", components: "components.css", blueprints: "blueprints.css" };
-const BLUEPRINT_IMPORT = "@import './blueprints.css';";
+const stylesheets = { tokens: "tokens.css", base: "base.css" };
 
 async function typecheckIfConfigured() {
   const cwd = process.cwd();
@@ -23,61 +22,6 @@ async function typecheckIfConfigured() {
   } catch (error) {
     const output = `${error.stdout ?? ""}\n${error.stderr ?? ""}`.trim();
     throw new Error(output ? `TypeScript check failed:\n${output}` : `TypeScript check failed: ${error.message}`);
-  }
-}
-
-async function checkSourceMonoliths() {
-  const cwd = process.cwd();
-  const countLines = async (file) => {
-    const text = await readBundleText(cwd, file, 2 * 1024 * 1024);
-    const trimmed = text.replace(/\r?\n$/, "");
-    return trimmed.length === 0 ? 0 : trimmed.split(/\r?\n/).length;
-  };
-  for (const entryCandidate of ["main.ts", "src/main.ts"]) {
-    const info = await stat(join(cwd, entryCandidate)).catch(() => null);
-    if (info?.isFile()) {
-      const lines = await countLines(entryCandidate);
-      if (lines > 600) {
-        throw new Error(`${entryCandidate} has ${lines} lines (limit 600): keep ${entryCandidate} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
-      }
-    }
-  }
-  const cssInfo = await stat(join(cwd, "surface.css")).catch(() => null);
-  if (cssInfo?.isFile()) {
-    const lines = await countLines("surface.css");
-    if (lines > 1200) {
-      throw new Error(`surface.css has ${lines} lines (hard cap 1200): reuse the SDK .pp-* classes and --pp-* tokens instead of duplicating base CSS.`);
-    }
-  }
-  const srcInfo = await stat(join(cwd, "src")).catch(() => null);
-  if (srcInfo?.isDirectory()) {
-    const walk = async (dir, relBase) => {
-      for (const ent of await readdir(dir, { withFileTypes: true })) {
-        const rel = `${relBase}/${ent.name}`;
-        if (ent.isDirectory()) await walk(join(dir, ent.name), rel);
-        else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".test.ts") && rel !== "src/main.ts") {
-          const lines = await countLines(rel);
-          if (lines > 800) {
-            throw new Error(`${rel} has ${lines} lines (limit 800): split cohesive helpers/views into smaller modules.`);
-          }
-        }
-      }
-    };
-    await walk(join(cwd, "src"), "src");
-  }
-  const pagesInfo = await stat(join(cwd, "pages")).catch(() => null);
-  if (pagesInfo?.isDirectory()) {
-    for (const ent of await readdir(join(cwd, "pages"), { withFileTypes: true })) {
-      if (!ent.isDirectory()) continue;
-      const pageEntry = `pages/${ent.name}/main.ts`;
-      const info = await stat(join(cwd, pageEntry)).catch(() => null);
-      if (info?.isFile()) {
-        const lines = await countLines(pageEntry);
-        if (lines > 600) {
-          throw new Error(`${pageEntry} has ${lines} lines (limit 600): keep ${pageEntry} as thin bootstrap/wiring and split views/state/logic into src/ modules.`);
-        }
-      }
-    }
   }
 }
 
@@ -116,10 +60,9 @@ function normalizeBuildPages(pages) {
   });
 }
 
-export async function buildSurface({ entry = "main.ts", assets = [], backends = [], executables = {}, styles = ["tokens", "components"], pages = [] } = {}) {
+export async function buildSurface({ entry = "main.ts", assets = [], backends = [], executables = {}, styles = ["tokens", "base"], pages = [] } = {}) {
   const buildPages = normalizeBuildPages(pages);
   await typecheckIfConfigured();
-  await checkSourceMonoliths();
   const manifestText = await readBundleText(process.cwd(), "surface.json", 256 * 1024);
   const manifest = JSON.parse(manifestText);
   if (manifest.requires?.ai != null) assets = [...assets, "ai-contract.json", "ai-requests.json"];
@@ -146,17 +89,14 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
     for (const style of new Set(styles)) {
       if (!Object.hasOwn(stylesheets, style)) throw new Error(`Unknown SDK stylesheet: ${style}`);
       const file = stylesheets[style];
-      if (style === "components") {
-        const componentsCss = await readFile(join(sdkRoot, "ui", file), "utf8");
-        const blueprintsCss = await readFile(join(sdkRoot, "ui", stylesheets.blueprints), "utf8");
-        const conditionsCss = await readFile(join(sdkRoot, "ui", "conditions.css"), "utf8");
-        const stripped = componentsCss.replace(`${BLUEPRINT_IMPORT}\n`, "").replace(BLUEPRINT_IMPORT, "").trimStart();
-        await writeFile(join(stage, `sdk-${file}`), `${stripped.trimEnd()}\n\n${blueprintsCss.trimEnd()}\n\n${conditionsCss}`);
-      } else {
-        await cp(join(sdkRoot, "ui", file), join(stage, `sdk-${file}`));
-      }
+      await cp(join(sdkRoot, "ui", file), join(stage, `sdk-${file}`));
     }
-    await cp(join(sdkRoot, "LICENSE"), join(stage, "ponpoko-sdk-license.txt"), { force: false, errorOnExist: true });
+    const sdkLicense = await readFile(join(sdkRoot, "LICENSE"), "utf8");
+    const lucideLicense = await readFile(join(sdkRoot, "LUCIDE-LICENSE.txt"), "utf8").catch(() => "");
+    const combinedLicense = lucideLicense
+      ? `${sdkLicense.trimEnd()}\n\n---\n\n${lucideLicense.trimEnd()}\n`
+      : sdkLicense;
+    await writeFile(join(stage, "ponpoko-sdk-license.txt"), combinedLicense, { flag: "wx" });
     if (buildPages.length > 0) {
       for (const page of buildPages) {
         await checkBundleNode(process.cwd(), page.entry, `Page '${page.id}' entry`);

@@ -1,3 +1,5 @@
+export { HOST_COLOR_ROLES, readHostThemeColors, watchHostThemeColors } from "./theme-colors.mjs";
+
 export const PONPOKO_LOADING_SRC = "/__ponpoko/ponpoko-loading.svg";
 export const PONPOKO_LOGO_SRC = "/__ponpoko/ponpoko-logo.svg";
 
@@ -108,49 +110,6 @@ export function createToastManager(options = {}) {
   return { show, clear, dispose };
 }
 
-export function bindCollapsibleSplit(splitEl, toggleBtn, options = {}) {
-  const { storage, storageKey, defaultCollapsed = false } = options;
-  let collapsed = defaultCollapsed === true;
-
-  function apply() {
-    splitEl?.setAttribute?.("data-sidebar-collapsed", collapsed ? "true" : "false");
-    toggleBtn?.setAttribute?.("aria-expanded", collapsed ? "false" : "true");
-  }
-
-  async function hydrate() {
-    if (!storage || !storageKey) return;
-    try {
-      const stored = await storage.getJson(storageKey, null);
-      if (typeof stored === "boolean") { collapsed = stored; apply(); }
-    } catch { /* keep the default when storage is unavailable */ }
-  }
-
-  function persist() {
-    if (!storage || !storageKey) return;
-    try { void Promise.resolve(storage.setJson(storageKey, collapsed)).catch(() => {}); } catch { /* ignore */ }
-  }
-
-  function setCollapsed(value) {
-    collapsed = value === true;
-    apply();
-    persist();
-  }
-
-  function onClick() { setCollapsed(!collapsed); }
-
-  apply();
-  toggleBtn?.addEventListener?.("click", onClick);
-  void hydrate();
-
-  return {
-    setCollapsed,
-    isCollapsed: () => collapsed,
-    dispose() {
-      toggleBtn?.removeEventListener?.("click", onClick);
-    },
-  };
-}
-
 export function openDialog(dialogEl, options = {}) {
   const { triggerEl } = options;
   const doc = dialogEl?.ownerDocument ?? (typeof document === "undefined" ? null : document);
@@ -213,12 +172,12 @@ export function confirmDialog(options = {}) {
     const body = doc.createElement("p");
     body.textContent = String(message);
     const actions = doc.createElement("div");
-    actions.className = "pp-row";
+    actions.className = "pp-dialog-actions";
     const cancel = doc.createElement("button");
-    cancel.className = "pp-button";
+    cancel.type = "button";
     cancel.textContent = String(cancelLabel);
     const confirm = doc.createElement("button");
-    confirm.className = "pp-button";
+    confirm.type = "button";
     confirm.dataset.variant = danger ? "danger" : "primary";
     confirm.textContent = String(confirmLabel);
     actions.append(cancel, confirm);
@@ -495,9 +454,11 @@ export function bindAppLayout(root, options = {}) {
   const doc = root?.nodeType === 9 ? root : (root?.ownerDocument ?? (typeof document === "undefined" ? null : document));
   const view = doc?.defaultView ?? (typeof window === "undefined" ? null : window);
   const scope = root ?? doc;
-  const app = scope?.matches?.(".pp-app") ? scope : (scope?.querySelector?.(".pp-app") ?? null);
+  const app = scope?.matches?.("[data-pp-frame], .pp-app")
+    ? scope
+    : (scope?.querySelector?.("[data-pp-frame], .pp-app") ?? null);
   const cleanups = [];
-  const narrowMedia = typeof view?.matchMedia === "function" ? view.matchMedia("(max-width: 1040px)") : null;
+  const narrowMedia = typeof view?.matchMedia === "function" ? view.matchMedia("(max-width: 1023px)") : null;
   let isNarrow = narrowMedia?.matches === true;
   const state = {
     sidebar: app?.dataset?.ppSidebarCollapsed === "true",
@@ -741,8 +702,6 @@ export function bindAppLayout(root, options = {}) {
     },
   };
 }
-
-export const initAppShell = bindAppLayout;
 
 export function setFieldError(input, message, error) {
   if (!input.id || !message.id) throw new TypeError("The input and its error message need unique IDs.");

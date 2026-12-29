@@ -292,13 +292,18 @@ export async function checkSurface(directory, { hostHello } = {}) {
   const root = await realpath(directory);
   const manifest = await bundleJson(root, "surface.json");
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error("surface.json must contain an object");
-  const keys = ["id", "name", "version", "entry", "description", "contributes", "backend", "methods", "cli", "requires", "sandbox", "pages"];
+  const keys = ["id", "name", "version", "entry", "description", "features", "contributes", "backend", "methods", "cli", "requires", "sandbox", "pages"];
   for (const key of Object.keys(manifest)) if (!keys.includes(key)) throw new Error(`Unknown manifest field: ${key}`);
   if (typeof manifest.id !== "string" || manifest.id.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(manifest.id) || manifest.id === "surfaces") throw new Error("Invalid or reserved surface id");
   for (const [key, max] of [["name", 64], ["version", 32]]) {
     if (typeof manifest[key] !== "string" || !manifest[key].trim() || [...manifest[key].trim()].length > max) throw new Error(`Invalid manifest ${key}`);
   }
   if (manifest.description !== undefined && (typeof manifest.description !== "string" || [...manifest.description].length > 240)) throw new Error("Invalid manifest description");
+  if (manifest.features !== undefined) {
+    if (!Array.isArray(manifest.features) || manifest.features.length > 32 || manifest.features.some(f => typeof f !== "string" || !f.trim() || [...f.trim()].length > 160)) {
+      throw new Error("Invalid manifest features: must be an array of up to 32 concise strings (1..160 chars)");
+    }
+  }
   if (manifest.sandbox !== undefined && manifest.sandbox !== null) {
     const sandbox = manifest.sandbox;
     if (typeof sandbox !== "object" || Array.isArray(sandbox)) throw new Error("Invalid manifest sandbox");

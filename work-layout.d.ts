@@ -30,6 +30,7 @@ export interface LayoutPage {
   id: string;
   title: string;
   page_type: LayoutPageType;
+  blueprint?: string;
   enabled?: boolean;
   summary?: string;
   owner_page_id?: string | null;

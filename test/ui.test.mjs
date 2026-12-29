@@ -289,6 +289,27 @@ test("only overflowing truncated elements get implicit text tooltips", () => {
   }
 });
 
+test("initSurfaceTooltips works without explicit options.root (no TDZ on global document)", () => {
+  const previous = globalThis.document;
+  const root = new MockRoot();
+  globalThis.document = root;
+  try {
+    const cleanup = initSurfaceTooltips();
+    try {
+      const element = new MockElement(root);
+      setTooltip(element, "Global doc tooltip");
+      root.dispatch("focusin", element);
+      assert.equal(root.body.children.length, 1);
+      assert.equal(root.body.children[0].textContent, "Global doc tooltip");
+    } finally {
+      cleanup();
+    }
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
+});
+
 class MockNode {
   constructor(document, tagName = "div") {
     this.ownerDocument = document;

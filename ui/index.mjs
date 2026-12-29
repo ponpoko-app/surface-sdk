@@ -226,10 +226,11 @@ export function setTooltip(element, text) {
 }
 
 export function initSurfaceTooltips(options = {}) {
-  const root = options.root ?? (typeof document === "undefined" ? null : document);
+  const globalDoc = typeof globalThis.document === "undefined" ? null : globalThis.document;
+  const root = options.root ?? globalDoc;
   if (!root || typeof root.addEventListener !== "function") return () => {};
-  const document = root.ownerDocument ?? root;
-  const view = document.defaultView ?? globalThis.window;
+  const doc = root.ownerDocument ?? root;
+  const view = doc.defaultView ?? globalThis.window;
   const configuredDelay = Number(options.delayMs);
   const delay = Number.isFinite(configuredDelay) && configuredDelay >= 0 ? configuredDelay : 150;
   let tooltip;
@@ -289,8 +290,8 @@ export function initSurfaceTooltips(options = {}) {
     const bounds = tooltip.getBoundingClientRect?.() ?? {};
     const width = bounds.width || tooltip.offsetWidth || 0;
     const height = bounds.height || tooltip.offsetHeight || 0;
-    const viewportWidth = view?.innerWidth ?? document.documentElement?.clientWidth ?? 1024;
-    const viewportHeight = view?.innerHeight ?? document.documentElement?.clientHeight ?? 768;
+    const viewportWidth = view?.innerWidth ?? doc.documentElement?.clientWidth ?? 1024;
+    const viewportHeight = view?.innerHeight ?? doc.documentElement?.clientHeight ?? 768;
     const left = Math.max(8, Math.min(viewportWidth - width - 8, anchor.left + (anchor.width - width) / 2));
     const preferred = anchor.top - height - 8;
     const top = preferred >= 8 ? preferred : anchor.bottom + 8;
@@ -305,15 +306,15 @@ export function initSurfaceTooltips(options = {}) {
     if (active?.element === element) return;
     hide();
     if (!tooltip) {
-      if (typeof document.createElement !== "function") return;
-      tooltip = document.createElement("div");
+      if (typeof doc.createElement !== "function") return;
+      tooltip = doc.createElement("div");
       tooltip.id = `pp-tooltip-${++tooltipIdSeq}`;
       tooltip.className = "pp-tooltip";
       tooltip.setAttribute("role", "tooltip");
       usesPopover = typeof tooltip.showPopover === "function" && typeof tooltip.hidePopover === "function";
       if (usesPopover) tooltip.setAttribute("popover", "manual");
       else tooltip.hidden = true;
-      const mount = document.body ?? document.documentElement ?? (root === document ? null : root);
+      const mount = doc.body ?? doc.documentElement ?? (root === doc ? null : root);
       if (!mount?.append) return;
       mount.append(tooltip);
     }

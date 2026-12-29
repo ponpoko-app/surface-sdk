@@ -144,6 +144,7 @@ export async function mountSurface(setup, options = {}) {
   try {
     await setup({ host, storage, layout, showBanner, clearBanner, signal: controller.signal });
   } catch (error) {
+    console.error("[mountSurface]", error);
     showBanner(errorMessage(error, "This surface could not start."));
     markReady("error");
     return handle;
@@ -154,6 +155,7 @@ export async function mountSurface(setup, options = {}) {
       await host.ready();
       markReady("true");
     } catch (error) {
+      console.error("[mountSurface]", error);
       showBanner(errorMessage(error, "Ponpoko could not connect to this surface."));
       markReady("error");
     }

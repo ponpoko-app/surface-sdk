@@ -71,6 +71,17 @@ export async function buildSurface({ entry = "main.ts", assets = [], backends = 
 
   if (await access(".ponpoko-scaffold.json").then(() => true, () => false)) assets = [...assets, ".ponpoko-scaffold.json"];
   if (await lstat("surface.css").catch(error => { if (error.code !== "ENOENT") throw error; })) assets = [...assets, "surface.css"];
+  if (buildPages.length > 0) {
+    const pageDirs = new Set(buildPages.map(page => posix.dirname(page.html)).filter(dir => dir && dir !== "."));
+    for (const dir of pageDirs) {
+      const entries = await readdir(join(process.cwd(), ...dir.split("/")), { withFileTypes: true }).catch(() => []);
+      for (const entry of entries) {
+        if (entry.isFile() && entry.name.toLowerCase().endsWith(".css")) {
+          assets = [...assets, posix.join(dir, entry.name)];
+        }
+      }
+    }
+  }
   const stage = await mkdtemp(".ponpoko-stage-");
   try {
     const stagedManifest = join(stage, "surface.json");

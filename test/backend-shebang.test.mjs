@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -122,5 +122,31 @@ test("checkSurface rejects non-standard AI modalities in ai-requests.json", asyn
     await writeFile(join(directory, "ai-requests.json"), JSON.stringify([sample]));
     assert.equal(CONTRACT.version, 1);
     await assert.rejects(checkSurface(directory), /resume_markdown/);
+  });
+});
+
+test("buildSurface auto-copies per-page CSS files alongside multi-page entries", async () => {
+  await fixture(async directory => {
+    await mkdir(join(directory, "pages", "overview"), { recursive: true });
+    await writeFile(join(directory, "surface.json"), JSON.stringify({
+      id: "page-css-test",
+      name: "Page CSS Test",
+      version: "1.0.0",
+      entry: "pages/overview/index.html",
+      contributes: [{ slot: "nav", title: "Page CSS Test" }],
+      pages: [{ id: "overview", title: "Overview", entry: "pages/overview/index.html", status: "ready" }],
+    }));
+    await writeFile(
+      join(directory, "pages", "overview", "index.html"),
+      '<!doctype html><link rel="stylesheet" href="./page.css"><script type="module" src="./main.js"></script>\n',
+    );
+    await writeFile(join(directory, "pages", "overview", "page.css"), ".ov-card { display: flex; }\n");
+    await writeFile(join(directory, "pages", "overview", "main.ts"), "console.log('overview');\n");
+    execFileSync("bun", ["-e", `import { buildSurface } from ${JSON.stringify(buildModuleUrl)}; await buildSurface({ pages: [{ id: "overview", html: "pages/overview/index.html", entry: "pages/overview/main.ts" }] });`], {
+      cwd: directory,
+      stdio: "pipe",
+    });
+    const copied = await readFile(join(directory, ".ponpoko-build", "pages", "overview", "page.css"), "utf8");
+    assert.match(copied, /\.ov-card/);
   });
 });

@@ -220,7 +220,12 @@ async function checkEntryAssets(root, entryRel) {
     }
     try { await checkBundleNode(root, rel.split(sep).join("/"), "Entry asset"); }
     catch (error) {
-      if (error.code === "ENOENT") throw new Error(`Missing local asset referenced in ${entryRel}: ${trimmed}`);
+      if (error.code === "ENOENT") {
+        const tsHint = /\.(?:ts|tsx)$/i.test(clean)
+          ? " (buildSurface compiles TypeScript entries to .js and copies HTML verbatim — reference ./main.js instead of .ts)"
+          : "";
+        throw new Error(`Missing local asset referenced in ${entryRel}: ${trimmed}${tsHint}`);
+      }
       throw error;
     }
   }

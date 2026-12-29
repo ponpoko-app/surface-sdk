@@ -54,7 +54,7 @@
     "research.backend.mjs": "e817968fe7ee7831fdf98e4c7a6dfdec4b2b39189e42979b3f2824cb0520287a",
     "scripts/build-ci-fixtures.mjs": "85e02dfa18ed3fc495eedbde32ac1a9a854a69b82cef0f38b1c4b388faa35c9f",
     "scripts/build-lucide-icons.mjs": "f1233c904274c215f380013066d3c9e275beed96c1118fcc04c541bcdbed4320",
-    "scripts/check-surface.mjs": "724a1d73e0c7cafcdcd1c624b1ef119a92521e3e9daa03f543d2473f2dafb00c",
+    "scripts/check-surface.mjs": "34b737d5a6f813c743813299b8d97d6b4123253188f21a996970dccbedaaaea0",
     "scripts/copy-ai-assets.mjs": "72d109973c152187cd3c78bc7e3f42a4e7263eed39a147132f7345e7f8a4f333",
     "scripts/secrets.mjs": "1c0291bb9e27ee2497e5f18ea5b28e78504c6f4a5940fdb47d325b6e8c7b3405",
     "starter/README.md": "1792368fed94f4b1cc9f5642706c64223387f8d83fb745d431b663f6b1deb0d2",

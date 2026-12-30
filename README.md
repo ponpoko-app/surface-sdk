@@ -10,7 +10,7 @@ lockfile into every new source folder. Existing surfaces can keep their builder.
 Edit `index.html` and `main.ts` for your workflow. Keep one navigation contribution
 in `surface.json`. Run `bun install --frozen-lockfile --ignore-scripts` and
 `bun run build`. Add a test script for your workflow. Install `.ponpoko-build/` in Ponpoko.
-The build includes the browser code and an optional `surface.css`, and accepts explicit extra assets and Bun backend
+The build includes the browser code, an optional root `surface.css`, and any per-page stylesheets (`pages/<id>/*.css`) automatically copied alongside multi-page entries declared in `buildSurface({ pages })`. It also accepts explicit extra assets and Bun backend
 entrypoints through `buildSurface({ assets, backends })`. Run
 `npx ponpoko-surface check .ponpoko-build` for an offline check of the manifest, bundle
 files, credential guard and declared AI contract. Installation, inference and
@@ -19,7 +19,8 @@ visual behavior need separate evidence.
 `contributes[].icon` is a bundle-relative `.png` (at most 32 KB and 256×256
 pixels) that `buildSurface` copies into the bundle automatically; omit it for the
 Host's default mark. `surface.json` also supports `description` (shown in the App
-Launcher) and an optional `sandbox` (`network`: `"none" | "external"`,
+Launcher), `features` (an array of concise strings summarizing implemented
+capabilities), and an optional `sandbox` (`network`: `"none" | "external"`,
 `filesystem`: `"data_only" | "user"`).
 
 For a compiled program, declare its path under `backend.command` or
@@ -34,7 +35,7 @@ path, makes it executable on Unix, and carries an input `.exe` suffix into the
 staged manifest. It validates the full staged bundle before replacing `.ponpoko-build/`.
 
 Once published, an existing project can run
-`bun add --exact @ponpoko-app/surface-sdk@1.9.1`. Use the desktop's pinned tarball
+`bun add --exact @ponpoko-app/surface-sdk@1.10.0`. Use the desktop's pinned tarball
 for new surfaces and offline builds. Keep the resolved dependency and lockfile
 together. The SDK version describes the source toolchain. Broker protocol 1 and
 the declared Host AI contract version and digest govern runtime compatibility.
